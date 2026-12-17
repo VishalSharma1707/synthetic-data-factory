@@ -11,9 +11,11 @@ import os from 'node:os';
 import path from 'node:path';
 
 const HOST = '127.0.0.1';
-const PORTS = { web: 8080, signIn: 8081, ai: 18000, api: 18090, db: 55432 };
+// SDF_PORT_OFFSET=100 runs a second, separate copy beside the first
+const OFFSET = Number(process.env.SDF_PORT_OFFSET ?? 0);
+const PORTS = { web: 8080 + OFFSET, signIn: 8081 + OFFSET, ai: 18000 + OFFSET, api: 18090 + OFFSET, db: 55432 + OFFSET };
 const ROOT = path.resolve(import.meta.dirname, '..');
-const DATA = path.join(ROOT, 'data', 'dev');
+const DATA = path.join(ROOT, 'data', OFFSET ? `dev-${OFFSET}` : 'dev');
 const RUN = path.join(DATA, 'run'); // copies, so rebuilding does not disturb a running app
 const SARJAN = process.env.SDF_PYTHON_HOME ?? path.join(os.homedir(), 'Desktop', 'SARJAN');
 
@@ -44,6 +46,7 @@ for (const port of Object.values(PORTS))
 fs.rmSync(RUN, { recursive: true, force: true });
 fs.cpSync(path.join(jarFolder, jar), path.join(RUN, 'api.jar'));
 fs.cpSync(site, path.join(RUN, 'site'), { recursive: true });
+fs.writeFileSync(path.join(RUN, 'site', 'config.json'), JSON.stringify({ keycloakUrl: `http://localhost:${PORTS.signIn}` }));
 fs.cpSync(path.join(ROOT, 'ai-service', 'app'), path.join(SARJAN, 'ai-service', 'app'), { recursive: true });
 
 // --- Database, kept between runs
@@ -74,6 +77,7 @@ const token = (user, nonce) => {
   return `${body}.${crypto.sign('sha256', Buffer.from(body), privateKey).toString('base64url')}`;
 };
 const codes = new Map();
+const refreshTokens = new Map(); // the website signs people out again if it gets none
 const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 http
@@ -104,12 +108,14 @@ http
       let body = '';
       request.on('data', (part) => (body += part));
       request.on('end', () => {
-        const code = new URLSearchParams(body).get('code');
-        const known = codes.get(code);
-        codes.delete(code);
+        const form = new URLSearchParams(body);
+        const known = codes.get(form.get('code')) ?? refreshTokens.get(form.get('refresh_token'));
+        codes.delete(form.get('code'));
         if (!known) return send(400, 'application/json', '{"error":"invalid_grant"}', cors);
         const value = token(known.user, known.nonce);
-        send(200, 'application/json', JSON.stringify({ access_token: value, id_token: value, token_type: 'Bearer', expires_in: 8 * 3600 }), cors);
+        const refresh = `${base64({ alg: 'none' })}.${base64({ exp: Math.floor(Date.now() / 1000) + 8 * 3600, id: crypto.randomUUID() })}.dev`;
+        refreshTokens.set(refresh, known);
+        send(200, 'application/json', JSON.stringify({ access_token: value, id_token: value, refresh_token: refresh, token_type: 'Bearer', expires_in: 8 * 3600 }), cors);
       });
       return;
     }
@@ -146,6 +152,8 @@ const children = [
   }),
   start('API', java, [`-Djdk.net.unixdomain.tmpdir=${os.homedir()}`, '-jar', path.join(RUN, 'api.jar')], DATA, {
     SERVER_PORT: String(PORTS.api),
+    OIDC_ISSUER: ISSUER,
+    OIDC_JWKS_URL: `${ISSUER}/protocol/openid-connect/certs`,
     SERVER_ADDRESS: HOST,
     // prepareThreshold=0: the in-process database shares one session between connections
     DB_URL: `jdbc:postgresql://${HOST}:${PORTS.db}/postgres?sslmode=disable&prepareThreshold=0`,
