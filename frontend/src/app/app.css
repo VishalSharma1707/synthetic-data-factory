@@ -22,8 +22,12 @@
   height: 100vh;
   padding: 0.85rem 0.85rem;
   overflow-y: auto;
-  border-right: 1px solid var(--line);
-  background: var(--surface);
+  background: linear-gradient(90deg, #f7f9ff, #eef2fd);
+  box-shadow:
+    inset -1px 0 0 #fff,
+    1px 0 0 #d3dcf2,
+    8px 0 24px -14px rgb(40 62 170 / 30%);
+  z-index: 11;
 }
 .brand {
   display: flex;
@@ -48,8 +52,8 @@ nav a {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  min-height: 42px;
-  padding: 0.4rem 0.75rem;
+  min-height: 46px;
+  padding: 0.35rem 0.5rem;
   border-radius: var(--r2);
   color: var(--ink-2);
   font-weight: 550;
@@ -58,14 +62,29 @@ nav a {
     background-color 0.15s,
     color 0.15s;
 }
+nav app-icon {
+  padding: 6px;
+  border-radius: 9px;
+  background: linear-gradient(#fff, var(--accent-wash, #e8eeff));
+  box-shadow: var(--e1);
+  color: var(--accent, var(--blue));
+}
 nav a:hover {
-  background: var(--bg);
+  background: rgb(255 255 255 / 60%);
   color: var(--ink);
 }
 nav a.active {
-  background: var(--blue-wash);
-  color: var(--blue-dark);
-  font-weight: 650;
+  background: var(--raised-face);
+  box-shadow: var(--raised);
+  color: var(--ink);
+  font-weight: 700;
+}
+nav a.active app-icon {
+  background: linear-gradient(
+    color-mix(in srgb, var(--accent, var(--blue)) 80%, #fff),
+    var(--accent, var(--blue))
+  );
+  color: #fff;
 }
 header {
   position: sticky;
@@ -77,8 +96,10 @@ header {
   gap: 1rem;
   height: 60px;
   padding: 0 2rem;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
+  background: linear-gradient(#fff, #f6f8ff);
+  box-shadow:
+    0 1px 0 #d3dcf2,
+    0 8px 18px -14px rgb(40 62 170 / 40%);
 }
 .title {
   margin: 0;
@@ -100,7 +121,8 @@ header {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--navy);
+  background: linear-gradient(#34509f, var(--navy));
+  box-shadow: var(--e1);
   color: #fff;
   font-weight: 650;
   text-transform: uppercase;
@@ -125,7 +147,7 @@ header {
 main {
   max-width: 80rem;
   margin: 0 auto;
-  padding: 1.75rem 2rem 3rem;
+  padding: 1.25rem 1.75rem 3rem;
 }
 main:focus {
   outline: none;
@@ -167,8 +189,6 @@ main:focus {
     z-index: 20;
     height: auto;
     padding: 0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom, 0px));
-    border: 0;
-    border-top: 1px solid var(--line);
     box-shadow: 0 -6px 20px rgb(13 21 53 / 8%);
   }
   .brand {
@@ -181,6 +201,7 @@ main:focus {
   nav a {
     min-height: 50px;
     padding: 0.35rem 0;
+    gap: 0.1rem;
     font-size: 0.6875rem;
     letter-spacing: -0.01em;
   }

@@ -3,7 +3,7 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DatasetDetail } from '../release/datasets.api';
-import { Icon } from '../ui/icon';
+import { StageObject } from '../studio/stage-object';
 import { Loading } from '../ui/loading';
 import { LimitMeter } from './limit-meter';
 import { PairHeatmap } from './pair-heatmap';
@@ -14,13 +14,13 @@ import { ShareChart, ShareLegend } from './share-chart';
   selector: 'app-report-page',
   imports: [
     DecimalPipe,
-    Icon,
     LimitMeter,
     Loading,
     PairHeatmap,
     RouterLink,
     ShareChart,
     ShareLegend,
+    StageObject,
   ],
   template: `
     <p class="back"><a routerLink="/reports">All reports</a></p>
@@ -37,7 +37,7 @@ import { ShareChart, ShareLegend } from './share-chart';
     } @else if (reports.hasValue()) {
       @if (!reports.value().length) {
         <div class="card empty">
-          <app-icon name="reports" [size]="26" />
+          <app-stage-object class="stage-utility" subject="utility" />
           <h2>No reports for this dataset</h2>
           <p>
             Reports are made for data learned from a sample. Data made from rules alone needs none,
@@ -46,17 +46,55 @@ import { ShareChart, ShareLegend } from './share-chart';
         </div>
       } @else {
         <div class="pair">
-          <section class="card">
+          <section
+            class="verdict stage-utility"
+            [class.good]="utility()?.passed"
+            [class.bad]="utility()?.passed === false"
+          >
             <h2>Utility: how useful is it?</h2>
-            @if (utility(); as u) {
-              @let s = u.metrics.summary;
+            @if (utility(); as r) {
+              @let s = r.metrics.summary;
+              <p class="word">{{ r.passed ? '✓ Passed' : '✕ Did not pass' }}</p>
+              <p class="big">
+                <strong>{{ score(s.quality) }}</strong> overall quality
+              </p>
               <p>
-                <span class="badge verdict" [class]="u.passed ? 'approved' : 'rejected'">{{
-                  u.passed ? '✓ Passed' : '✕ Did not pass'
-                }}</span>
                 Overall quality is {{ score(s.quality) }}. The limit is at least
                 {{ score(s.threshold) }}.
               </p>
+            } @else {
+              <p>There is no utility report for this dataset.</p>
+            }
+          </section>
+
+          <section
+            class="verdict stage-privacy"
+            [class.good]="privacy()?.passed"
+            [class.bad]="privacy()?.passed === false"
+          >
+            <h2>Privacy: how safe is it?</h2>
+            @if (privacy(); as r) {
+              @let s = r.metrics.summary;
+              <p class="word">{{ r.passed ? '✓ Passed' : '✕ Did not pass' }}</p>
+              <p class="big">
+                <strong>{{ s.identifiableCopies | number }}</strong> identifiable copies, attack
+                score {{ score(s.attackAuc) }}
+              </p>
+              <p>
+                The limits are no identifiable copies and an attack score of at most
+                {{ score(s.threshold) }}.
+              </p>
+            } @else {
+              <p>There is no privacy report for this dataset.</p>
+            }
+          </section>
+        </div>
+
+        <div class="pair">
+          @if (utility(); as r) {
+            @let s = r.metrics.summary;
+            <section class="card stage-utility">
+              <h2>What the utility result rests on</h2>
               <app-limit-meter
                 name="Overall quality"
                 best="high"
@@ -92,22 +130,13 @@ import { ShareChart, ShareLegend } from './share-chart';
               <p class="muted">
                 Scores run from 0 to 1. 1.000 means the same pattern as the real data.
               </p>
-            } @else {
-              <p>There is no utility report for this dataset.</p>
-            }
-          </section>
+            </section>
+          }
 
-          <section class="card">
-            <h2>Privacy: how safe is it?</h2>
-            @if (privacy(); as p) {
-              @let s = p.metrics.summary;
-              <p>
-                <span class="badge verdict" [class]="p.passed ? 'approved' : 'rejected'">{{
-                  p.passed ? '✓ Passed' : '✕ Did not pass'
-                }}</span>
-                The limits are no identifiable copies and an attack score of at most
-                {{ score(s.threshold) }}.
-              </p>
+          @if (privacy(); as r) {
+            @let s = r.metrics.summary;
+            <section class="card stage-privacy">
+              <h2>What the privacy result rests on</h2>
               @if (s.attackAuc !== null) {
                 <app-limit-meter
                   name="Attack score"
@@ -148,14 +177,12 @@ import { ShareChart, ShareLegend } from './share-chart';
                   is ideal.
                 </li>
               </ul>
-            } @else {
-              <p>There is no privacy report for this dataset.</p>
-            }
-          </section>
+            </section>
+          }
         </div>
 
         @if (utility()) {
-          <h2 class="part">Utility in detail</h2>
+          <h2 class="part stage-utility">Utility in detail</h2>
           <section class="card">
             <h3>Models trained on real and on synthetic data</h3>
             @if (models().length) {
@@ -247,7 +274,7 @@ import { ShareChart, ShareLegend } from './share-chart';
         }
 
         @if (privacy()) {
-          <h2 class="part">Privacy in detail</h2>
+          <h2 class="part stage-privacy">Privacy in detail</h2>
           <section class="card">
             <h3>Each table</h3>
             <div class="scroll">
@@ -340,6 +367,9 @@ import { ShareChart, ShareLegend } from './share-chart';
       font-weight: 400;
     }
     .part {
+      padding-left: 0.8rem;
+      border-left: 5px solid var(--accent);
+      border-radius: 3px;
       margin-top: 2rem;
       font-size: 1.35rem;
     }
@@ -348,8 +378,45 @@ import { ShareChart, ShareLegend } from './share-chart';
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
       gap: 0 var(--s5);
     }
-    .badge {
-      margin-right: 0.5rem;
+    .verdict {
+      margin-bottom: var(--s5);
+      padding: var(--s5);
+      border-radius: var(--r3);
+      background: var(--raised-face);
+      box-shadow: var(--high);
+    }
+    .verdict h2 {
+      margin: 0;
+      font-size: 1.125rem;
+    }
+    .verdict p {
+      margin: 0;
+    }
+    .verdict .word {
+      margin: 0.1rem 0;
+      font-size: clamp(2rem, 4.2vw, 3.25rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .verdict .big {
+      margin-bottom: var(--s3);
+      font-size: 1.125rem;
+    }
+    .verdict .big strong {
+      font-size: 1.75rem;
+    }
+    .verdict:is(.good, .bad) {
+      color: #fff;
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 35%),
+        0 24px 40px -18px rgb(24 42 120 / 55%);
+    }
+    .verdict.good {
+      background: linear-gradient(150deg, #1c7d47, #0d5230);
+    }
+    .verdict.bad {
+      background: linear-gradient(150deg, #bb2433, #7f0d1a);
     }
     section > .scroll {
       margin: 0 calc(-1 * var(--s5)) var(--s4);

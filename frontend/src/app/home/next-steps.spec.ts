@@ -1,6 +1,7 @@
 import { Job } from '../generate/jobs.api';
 import { Dataset } from '../release/datasets.api';
 import { Source } from '../sources/sources.api';
+import { greeting, roleWords } from './greeting';
 import { nextSteps, Person, Records } from './next-steps';
 
 const person = (change: Partial<Person>): Person => ({
@@ -42,6 +43,24 @@ const records: Records = {
   published: [],
 };
 const texts = (p: Partial<Person>, r = records) => nextSteps(person(p), r).map((s) => s.text);
+
+describe('greeting', () => {
+  it('fits the time of day and names every role', () => {
+    expect([3, 9, 12, 16, 17, 23].map(greeting)).toEqual([
+      'Hello',
+      'Good morning',
+      'Good afternoon',
+      'Good afternoon',
+      'Good evening',
+      'Good evening',
+    ]);
+    expect(roleWords(person({ owner: true }))).toBe('As a Data Owner, you approve sources.');
+    expect(roleWords(person({ requester: true, owner: true }))).toBe(
+      'As a Data Requester and a Data Owner, you register sources and generate data and approve sources.',
+    );
+    expect(roleWords(person({}))).toContain('no role yet');
+  });
+});
 
 describe('next steps', () => {
   it('asks people to decide on the work of others only', () => {

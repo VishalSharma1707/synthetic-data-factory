@@ -1,0 +1,163 @@
+<app-page-header stage="register" heading="Every dataset starts with a source">
+  Bring sample files, or describe the tables and their rules. A Data Owner approves each source
+  before it can be used.
+</app-page-header>
+
+@if (canRegister) {
+  <form class="card guided stage-register" (ngSubmit)="register()">
+    <h2>Register a source</h2>
+    <section>
+      <div>
+        <h3 id="kind">What do you have?</h3>
+        <p class="help">This decides how new rows are made later.</p>
+      </div>
+      <div class="kinds" role="radiogroup" aria-labelledby="kind">
+        <label>
+          <input type="radio" name="kind" value="SAMPLE" [(ngModel)]="kind" />
+          <span>
+            <strong>Sample data (CSV files)</strong>
+            The engine learns the patterns from your rows.
+          </span>
+          <app-icon name="file" [size]="26" />
+        </label>
+        <label>
+          <input type="radio" name="kind" value="SCHEMA_ONLY" [(ngModel)]="kind" />
+          <span>
+            <strong>A schema with rules, no data</strong>
+            You describe the tables, and rows are made from the rules.
+          </span>
+          <app-icon name="sources" [size]="26" />
+        </label>
+      </div>
+    </section>
+    <section>
+      <div>
+        <h3>Name it</h3>
+        <p class="help">
+          Others find the source by this name. The description helps the Data Owner decide.
+        </p>
+      </div>
+      <div>
+        <label>Name <input name="name" required maxlength="100" [(ngModel)]="name" /></label>
+        <label>
+          Description (optional)
+          <input name="description" maxlength="1000" [(ngModel)]="description" />
+        </label>
+      </div>
+    </section>
+    <section>
+      @if (kind() === 'SAMPLE') {
+        <div>
+          <h3>Add the files</h3>
+          <p class="help">
+            Use public or synthetic data only, never client data. The file name becomes the table
+            name.
+          </p>
+        </div>
+        <app-file-drop [(files)]="files" />
+      } @else {
+        <div>
+          <h3>Describe the tables</h3>
+          <p class="help">
+            Start from the example. Each table needs a name and columns; rules such as a lowest and
+            highest value are optional.
+          </p>
+        </div>
+        <div>
+          <label>
+            Schema (JSON)
+            <textarea
+              name="schema"
+              rows="14"
+              spellcheck="false"
+              [(ngModel)]="schemaText"
+            ></textarea>
+          </label>
+        </div>
+      }
+    </section>
+    <div class="bar">
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      <dl class="summary">
+        <div>
+          <dt>Source</dt>
+          <dd>{{ name().trim() || 'No name yet' }}</dd>
+        </div>
+        <div>
+          <dt>Made from</dt>
+          <dd>{{ kind() === 'SAMPLE' ? 'Sample data' : 'Schema only' }}</dd>
+        </div>
+        <div>
+          <dt>Tables</dt>
+          <dd>{{ contents() }}</dd>
+        </div>
+      </dl>
+      <button class="primary" [disabled]="busy()">
+        {{ busy() ? 'Registering…' : 'Register source' }}
+      </button>
+    </div>
+  </form>
+}
+
+@if (sources.error()) {
+  <p class="error" role="alert">
+    Could not load sources. <button type="button" (click)="sources.reload()">Try again</button>
+  </p>
+} @else if (sources.isLoading()) {
+  <app-loading label="Loading sources…" />
+} @else if (sources.hasValue()) {
+  @if (sources.value().length) {
+    <div class="card flush">
+      <div class="card-head">
+        <h2>All sources</h2>
+        @if (sources.value().length > longList) {
+          <app-list-tools [rows]="sources.value()" [shown]="found().length" [(filter)]="filter" />
+        }
+      </div>
+      <div class="scroll long">
+        <table class="records">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Type</th>
+              <th scope="col">Status</th>
+              <th scope="col">Registered by</th>
+              <th scope="col">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (source of found(); track source.id) {
+              <tr appRowLink>
+                <td>
+                  <a [routerLink]="['/sources', source.id]">{{ source.name }}</a>
+                </td>
+                <td data-label="Type">
+                  {{ source.kind === 'SAMPLE' ? 'Sample data' : 'Schema only' }}
+                </td>
+                <td data-label="Status">
+                  <span class="badge" [class]="source.status.toLowerCase()">{{
+                    source.status.toLowerCase()
+                  }}</span>
+                </td>
+                <td data-label="Registered by">{{ source.createdBy }}</td>
+                <td data-label="Date">{{ source.createdAt | date: 'd MMM y, HH:mm' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5">No source matches.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else {
+    <div class="card empty stage-register">
+      <app-stage-object subject="register" />
+      <h2>No sources registered yet.</h2>
+      <p>A source describes your tables and the links between them. Everything else starts here.</p>
+    </div>
+  }
+}

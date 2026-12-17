@@ -3,23 +3,25 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Job, totalRows } from '../generate/jobs.api';
-import { Icon } from '../ui/icon';
+import { StageObject } from '../studio/stage-object';
 import { Loading } from '../ui/loading';
+import { PageHeader } from '../ui/page-header';
+import { RowLink } from '../ui/row-link';
 
 @Component({
   selector: 'app-reports-page',
-  imports: [DatePipe, DecimalPipe, Icon, Loading, RouterLink],
+  imports: [DatePipe, DecimalPipe, Loading, PageHeader, RouterLink, RowLink, StageObject],
   template: `
-    <p class="lead">
+    <app-page-header stage="utility" heading="Is the new data useful, and is it safe?">
       How close generated data is to the real data, and how well it protects the people in it.
-    </p>
+    </app-page-header>
 
     @if (jobs.error()) {
       <p class="error" role="alert">Could not load the reports.</p>
     } @else if (jobs.hasValue()) {
       @if (reported().length) {
         <div class="card flush">
-          <div class="scroll">
+          <div class="scroll long">
             <table class="records">
               <thead>
                 <tr>
@@ -30,7 +32,7 @@ import { Loading } from '../ui/loading';
               </thead>
               <tbody>
                 @for (job of reported(); track job.id) {
-                  <tr>
+                  <tr appRowLink>
                     <td>
                       <a [routerLink]="['/reports', job.datasetId]">{{ job.sourceName }}</a>
                     </td>
@@ -43,8 +45,8 @@ import { Loading } from '../ui/loading';
           </div>
         </div>
       } @else {
-        <div class="card empty">
-          <app-icon name="reports" [size]="26" />
+        <div class="card empty stage-utility">
+          <app-stage-object subject="utility" />
           <h2>No reports yet</h2>
           <p>
             Reports are made for data learned from a sample: they compare the generated rows with

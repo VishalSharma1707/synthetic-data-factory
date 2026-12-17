@@ -1,19 +1,22 @@
 :host {
   display: block;
 }
+/* A pale room: wall above, floor below, with the light in the middle. */
 .picture {
   position: relative;
-  background: radial-gradient(120% 110% at 50% 30%, #1f45bd 0%, #0b2176 48%, var(--navy) 100%);
-}
-:host(.bare) .picture {
-  background: none;
+  background:
+    radial-gradient(60% 55% at 50% 45%, rgb(255 255 255 / 90%), transparent),
+    linear-gradient(#dfe8fd 0%, #eaf0fe 58%, #d3dffb 74%, #e6edfe 100%);
+  box-shadow:
+    inset 0 2px 6px rgb(20 40 130 / 12%),
+    inset 0 -1px 0 #fff;
 }
 .stage {
   height: var(--height);
   overflow: hidden;
   cursor: grab;
   opacity: 0;
-  transition: opacity 0.6s;
+  transition: opacity 0.4s;
 }
 .stage.ready {
   opacity: 1;
@@ -22,57 +25,37 @@
   cursor: grabbing;
 }
 .stage:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: -6px;
-  border-radius: var(--r3);
+  outline-offset: -5px;
+  border-radius: var(--r2);
 }
 .wait {
   position: absolute;
   inset: 45% 0 auto;
   margin: 0 auto;
-  color: #d6dfff;
+  color: var(--ink-2);
   text-align: center;
 }
-.bar {
-  display: flex;
+.foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s4);
-  padding: 0 var(--s5) 0.9rem;
+  gap: var(--s3) var(--s5);
+  padding: var(--s3) var(--s5) var(--s4);
 }
 .help {
   margin: 0;
-  color: #c9d5ff;
+  color: var(--ink-2);
   font-size: var(--small);
 }
 .tools {
   display: flex;
-  flex: none;
+  justify-self: end;
   gap: 0.35rem;
 }
 .tools button {
-  width: 36px;
-  min-height: 36px;
+  width: 34px;
+  min-height: 34px;
   padding: 0;
-  border-color: rgb(255 255 255 / 34%);
-  background: #0c2374;
-  color: #fff;
-}
-.tools button:hover:not(:disabled) {
-  border-color: #fff;
-  background: #1c3fb4;
-}
-.tools button:focus-visible,
-:host(.bare) .chips button:focus-visible {
-  outline-color: #fff;
-}
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3) var(--s5);
-  padding: var(--s4) var(--s5);
 }
 .chips {
   display: flex;
@@ -82,19 +65,17 @@
 .chips button {
   min-height: 32px;
   max-width: 100%;
-  padding: 0.2rem 0.75rem;
+  padding: 0.15rem 0.75rem;
   overflow-wrap: anywhere;
   border-radius: 99px;
   font-size: var(--small);
-  box-shadow: none;
 }
 .chips button.lit {
-  border-color: var(--blue);
-  background: var(--blue-wash);
+  border-color: var(--violet);
 }
 .chips button[aria-pressed='true'] {
-  border-color: var(--blue);
-  background: var(--blue);
+  border-color: #4f1ea8;
+  background: linear-gradient(#7a3be2, #5f25c2);
   color: #fff;
 }
 .legend {
@@ -120,7 +101,7 @@
   border-radius: 6px;
 }
 .legend .key {
-  background: var(--blue);
+  background: #0b3bff;
   color: #fff;
 }
 .legend .link {
@@ -128,7 +109,7 @@
   color: var(--navy);
 }
 .legend .personal {
-  background: var(--violet);
+  background: #8b2cf5;
   color: #fff;
 }
 .legend .flow {
@@ -137,7 +118,7 @@
   height: 4px;
   margin-right: 5px;
   border-radius: 2px;
-  background: #6f8dff;
+  background: #3f63e0;
 }
 .flow::after {
   content: '';
@@ -145,7 +126,7 @@
   right: -6px;
   border: 5px solid transparent;
   border-right: 0;
-  border-left: 8px solid #6f8dff;
+  border-left: 8px solid #3f63e0;
 }
 .none {
   margin: 0;
@@ -168,33 +149,37 @@
   columns: 24rem;
   font: var(--small) / 1.5 var(--mono);
 }
-:host(.bare) .text {
-  border: 0;
+:host(.compact) .foot {
+  padding-block: var(--s2) var(--s3);
+  gap: var(--s2) var(--s4);
 }
-:host(.bare) .legend,
-:host(.bare) .none,
-:host(.bare) .text,
-:host(.bare) .text p {
-  color: #d6dfff;
+:host(.compact) .chips {
+  grid-area: 1 / 1;
 }
-:host(.bare) .chips button {
-  border-color: rgb(255 255 255 / 45%);
-  background: rgb(255 255 255 / 8%);
-  color: #fff;
+:host(.compact) .tools {
+  grid-area: 1 / 2;
 }
-:host(.bare) .chips button.lit {
-  border-color: #fff;
-  background: rgb(255 255 255 / 20%);
+:host(.compact) .help {
+  display: none;
 }
-:host(.bare) .chips button[aria-pressed='true'] {
-  background: #fff;
-  color: var(--navy);
+:host(.compact) .legend {
+  grid-column: 1 / -1;
+  gap: var(--s1) var(--s4);
+}
+@media (min-width: 900px) {
+  :host(:not(.compact)) .legend {
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 899px) {
+  :host(:not(.compact)) :is(.chips, .legend) {
+    grid-column: 1 / -1;
+  }
 }
 @media (max-width: 640px) {
   .stage {
-    height: max(var(--height), 520px);
+    height: max(var(--height), 500px);
   }
-  .bar,
   .foot,
   .text,
   .none {

@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { Schema } from '../sources/sources.api';
 import { Icon } from '../ui/icon';
+import { loadStudio } from '../studio/load';
 import type { ModelScene } from './scene';
 
 const TURNS: Record<string, [angle: number, tilt: number]> = {
@@ -27,15 +28,16 @@ const TURNS: Record<string, [angle: number, tilt: number]> = {
   imports: [Icon],
   templateUrl: './model-view.html',
   styleUrl: './model-view.css',
-  host: { '[class.bare]': 'bare()' },
+  host: { '[class.compact]': 'compact()' },
 })
 export class ModelView {
   readonly schema = input.required<Schema>();
-  /** Without a frame, and with the text list only for screen readers. For a dark panel. */
-  readonly bare = input(false);
+  /** Low and without the visible text list, for the home page. Screen readers still get it. */
+  readonly compact = input(false);
 
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   private scene?: ModelScene;
+  private stopListening?: () => void;
   private gone = false;
 
   protected readonly state = signal<'loading' | 'ready' | 'failed'>('loading');
@@ -52,8 +54,9 @@ export class ModelView {
   });
   /** A model with many tables gets a taller picture. */
   protected readonly height = computed(() => {
+    if (this.compact()) return 202;
     const tables = this.schema().tables.length;
-    return tables > 9 ? 620 : tables > 4 ? 520 : this.bare() ? 360 : 420;
+    return tables > 9 ? 545 : tables > 4 ? 455 : 365;
   });
 
   constructor() {
@@ -64,6 +67,7 @@ export class ModelView {
     });
     inject(DestroyRef).onDestroy(() => {
       this.gone = true;
+      this.stopListening?.();
       this.scene?.dispose();
     });
   }
@@ -94,7 +98,9 @@ export class ModelView {
   }
 
   private async start(): Promise<void> {
-    if (!hasWebGl()) return this.state.set('failed');
+    const studio = await loadStudio();
+    if (this.gone) return;
+    if (!studio) return this.state.set('failed');
     try {
       const [{ ModelScene }] = await Promise.all([
         import('./scene'),
@@ -102,11 +108,11 @@ export class ModelView {
         document.fonts.load("700 20px 'Public Sans Variable'"),
       ]);
       if (this.gone) return;
-      this.scene = new ModelScene(this.stage().nativeElement, {
+      this.scene = new ModelScene(studio, this.stage().nativeElement, {
         hover: (table) => this.hovered.set(table),
         select: (table) => this.pick(table),
-        lost: () => this.fail(),
       });
+      this.stopListening = studio.onLoss(() => this.fail());
       this.state.set('ready');
     } catch (error) {
       console.error(error);
@@ -119,10 +125,4 @@ export class ModelView {
     this.scene = undefined;
     this.state.set('failed');
   }
-}
-
-function hasWebGl(): boolean {
-  const context = document.createElement('canvas').getContext('webgl2');
-  context?.getExtension('WEBGL_lose_context')?.loseContext();
-  return !!context;
 }

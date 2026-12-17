@@ -3,14 +3,21 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Source } from '../sources/sources.api';
-import { Icon } from '../ui/icon';
+import { StageObject } from '../studio/stage-object';
 import { Loading } from '../ui/loading';
+import { PageHeader } from '../ui/page-header';
+import { RowLink } from '../ui/row-link';
 import { Dataset } from './datasets.api';
 
 @Component({
   selector: 'app-approvals-page',
-  imports: [DatePipe, DecimalPipe, Icon, Loading, RouterLink],
+  imports: [DatePipe, DecimalPipe, Loading, PageHeader, RouterLink, RowLink, StageObject],
   template: `
+    <app-page-header stage="privacy" heading="Somebody else always decides">
+      A Data Owner approves sources, and a Privacy Officer approves datasets. Nobody approves their
+      own work.
+    </app-page-header>
+
     <section class="card flush">
       <h2>Datasets waiting for a Privacy Officer</h2>
       @if (datasets.error()) {
@@ -29,7 +36,7 @@ import { Dataset } from './datasets.api';
               </thead>
               <tbody>
                 @for (d of datasets.value(); track d.id) {
-                  <tr>
+                  <tr appRowLink>
                     <td>
                       <a [routerLink]="['/approvals', d.jobId]">{{ d.name }}</a>
                     </td>
@@ -43,7 +50,7 @@ import { Dataset } from './datasets.api';
           </div>
         } @else {
           <div class="empty">
-            <app-icon name="approvals" [size]="26" />
+            <app-stage-object class="stage-privacy" subject="privacy" />
             <p>No datasets are waiting.</p>
           </div>
         }
@@ -69,7 +76,7 @@ import { Dataset } from './datasets.api';
               </thead>
               <tbody>
                 @for (s of pending(); track s.id) {
-                  <tr>
+                  <tr appRowLink>
                     <td>
                       <a [routerLink]="['/sources', s.id]">{{ s.name }}</a>
                     </td>
@@ -82,7 +89,7 @@ import { Dataset } from './datasets.api';
           </div>
         } @else {
           <div class="empty">
-            <app-icon name="sources" [size]="26" />
+            <app-stage-object class="stage-register" subject="register" />
             <p>No sources are waiting.</p>
           </div>
         }
@@ -97,7 +104,8 @@ import { Dataset } from './datasets.api';
     }
     .plain {
       margin: 0;
-      border: 0;
+      background: none;
+      box-shadow: none;
     }
     .empty {
       border-top: 1px solid var(--line);

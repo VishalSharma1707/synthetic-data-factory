@@ -13,27 +13,25 @@
     @if (state() === 'loading') {
       <p class="wait" role="status">Loading the 3D view…</p>
     }
-    <div class="bar">
-      <p class="help">Drag to turn. Choose a table to move closer. Ctrl and wheel to zoom.</p>
-      <div class="tools">
-        <button type="button" aria-label="Zoom in" title="Zoom in" (click)="zoom(0.8)">
-          <app-icon name="plus" [size]="18" />
-        </button>
-        <button type="button" aria-label="Zoom out" title="Zoom out" (click)="zoom(1.25)">
-          <app-icon name="minus" [size]="18" />
-        </button>
-        <button
-          type="button"
-          aria-label="Show everything"
-          title="Show everything"
-          (click)="pick(null)"
-        >
-          <app-icon name="reset" [size]="18" />
-        </button>
-      </div>
-    </div>
   </div>
   <div class="foot">
+    <p class="help">Drag to turn. Choose a table to move closer. Ctrl and wheel to zoom.</p>
+    <div class="tools">
+      <button type="button" aria-label="Zoom in" title="Zoom in" (click)="zoom(0.8)">
+        <app-icon name="plus" [size]="18" />
+      </button>
+      <button type="button" aria-label="Zoom out" title="Zoom out" (click)="zoom(1.25)">
+        <app-icon name="minus" [size]="18" />
+      </button>
+      <button
+        type="button"
+        aria-label="Show everything"
+        title="Show everything"
+        (click)="pick(null)"
+      >
+        <app-icon name="reset" [size]="18" />
+      </button>
+    </div>
     <div class="chips" role="group" aria-label="Move closer to a table">
       @for (table of all.tables; track table.name) {
         <button
@@ -67,7 +65,7 @@
 @if (state() === 'failed') {
   <p class="none">The 3D view is not available in this browser, so the links are listed here.</p>
 }
-<div class="text" [class.sr-only]="bare() && state() !== 'failed'">
+<div class="text" [class.sr-only]="compact() && state() !== 'failed'">
   <h3>Links between tables</h3>
   @if (all.relationships.length) {
     <ul class="links">

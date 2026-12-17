@@ -1,224 +1,149 @@
-.hero {
-  display: grid;
-  grid-template-columns: minmax(17rem, 19.5rem) minmax(0, 1fr);
-  margin-bottom: var(--s5);
-  overflow: hidden;
-  border-radius: var(--r3);
-  background: radial-gradient(90% 120% at 68% 34%, #2149c9 0%, #0c2483 45%, var(--navy) 100%);
-  box-shadow: var(--e2);
-  color: #fff;
+.hello {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem var(--s4);
+  margin-bottom: 0.8rem;
 }
-.todo {
-  padding: var(--s6) 0 var(--s5) var(--s6);
-}
-.todo h2 {
-  margin-bottom: var(--s5);
-  font-size: 1.55rem;
-  letter-spacing: -0.025em;
-  line-height: 1.12;
-}
-.todo ul {
-  display: grid;
-  gap: var(--s3);
+.hello h2 {
   margin: 0;
+  font-size: 1.5rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+.hello p {
+  margin: 0;
+  color: var(--ink-2);
+}
+.top {
+  display: grid;
+  grid-template-columns: minmax(18rem, 23rem) minmax(0, 1fr);
+  gap: var(--s4);
+  margin-bottom: 0.5rem;
+}
+.next {
+  display: flex;
+  flex-direction: column;
+}
+.next :is(.card, app-loading) {
+  flex: 1;
+  margin: 0;
+}
+.first {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding: 1.1rem 1.35rem 1.35rem;
+  background: linear-gradient(155deg, #fff 35%, var(--accent-wash));
+  box-shadow: var(--high);
+}
+.first .label {
+  margin: 0;
+  padding-right: 130px;
+  color: var(--accent);
+  font-weight: 700;
+}
+.first app-stage-object {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.6rem;
+  width: 138px;
+  height: 100px;
+}
+.first h3 {
+  margin: 0.4rem 0 0.4rem;
+  padding-right: 130px;
+  font-size: 1.5rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.first p {
+  margin-bottom: var(--s3);
+  color: var(--ink-2);
+}
+.first .button {
+  align-self: flex-start;
+  margin-top: auto;
+}
+.others {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.6rem 0 0;
   padding: 0;
   list-style: none;
 }
-.todo li a {
+.others a {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--s3);
-  padding: 0.8rem 1rem;
-  border-radius: var(--r2);
-  background: #fff;
-  box-shadow: 0 14px 28px -12px rgb(0 6 40 / 70%);
+  padding: 0.42rem 0.8rem;
+  border-left: 4px solid var(--accent);
+  border-radius: 6px var(--r2) var(--r2) 6px;
+  background: var(--raised-face);
+  box-shadow: var(--raised);
   color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
   text-decoration: none;
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
 }
-.todo li a:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 20px 34px -12px rgb(0 6 40 / 85%);
-}
-.todo li strong {
-  display: block;
-  font-weight: 650;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-.todo li span span {
-  color: var(--ink-2);
-  font-size: var(--small);
-  line-height: 1.4;
-}
-.todo li app-icon {
-  color: var(--blue);
+.others a:hover {
+  color: var(--accent);
 }
 .rest {
-  margin: var(--s4) 0 0;
-  color: #d6dfff;
-}
-.hero .rest a,
-.caption a {
-  color: #fff;
-  text-decoration-color: #8fa8ff;
-}
-.hero :focus-visible {
-  outline-color: #fff;
+  margin: 0.4rem 0 0;
+  color: var(--ink-2);
+  font-size: var(--small);
 }
 .model {
-  min-width: 0;
+  margin: 0;
 }
 /* Keeps its place while the source loads. */
 .model:not(:has(app-model-view)) {
-  min-height: 570px;
+  min-height: 318px;
 }
 .caption {
-  padding: var(--s5) var(--s5) 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--s4);
   max-width: none;
   margin: 0;
-  color: #d6dfff;
-  font-size: var(--small);
-  text-align: right;
+  padding: 0.55rem var(--s5);
+  font-size: 0.875rem;
 }
 .caption a {
-  font-weight: 600;
+  font-weight: 650;
 }
 .tag {
   margin-right: 0.4rem;
   padding: 0.15rem 0.55rem;
   border-radius: 99px;
-  background: #fff;
-  color: var(--navy);
+  background: var(--navy);
+  color: #fff;
   font-weight: 650;
 }
-.counts {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--s4);
+.path {
   margin-bottom: var(--s5);
 }
-.counts a {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.15rem;
-  margin: 0;
-  padding: var(--s4) var(--s5);
-  color: var(--ink);
-  text-decoration: none;
-}
-.counts app-icon {
-  grid-area: 1 / 2;
-  color: var(--blue);
-}
-.counts .label {
-  grid-area: 1 / 1;
-  color: var(--ink-2);
-  font-size: 0.875rem;
-}
-.counts .value {
-  font-size: 2rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-}
-.flow {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--s5);
-  margin: var(--s4) 0 0;
-  padding: 0;
-  counter-reset: step;
-  list-style: none;
-}
-.flow li {
-  position: relative;
-  counter-increment: step;
-}
-.flow li::before {
-  content: counter(step);
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  margin-bottom: var(--s3);
-  border-radius: 50%;
-  background: var(--blue-wash);
-  color: var(--blue-dark);
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-.flow li:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  top: 14px;
-  right: calc(0.5rem - var(--s5));
-  left: 42px;
-  height: 2px;
-  background: var(--blue-line);
-}
-.flow a {
-  font-weight: 650;
-  text-decoration: none;
-}
-.flow a:hover {
-  text-decoration: underline;
-}
-.flow p {
-  margin: 0.15rem 0 0;
-  color: var(--ink-2);
-  font-size: var(--small);
-}
-
-@media (max-width: 1100px) {
-  .hero {
+@media (max-width: 1023px) {
+  .top {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .todo {
-    padding: var(--s5) var(--s5) 0;
-  }
-  .counts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 800px) {
-  .flow {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s4);
-  }
-  .flow li {
-    padding-left: 46px;
-  }
-  .flow li::before {
-    position: absolute;
-    left: 0;
-  }
-  .flow li:not(:last-child)::after {
-    top: 36px;
-    bottom: -10px;
-    left: 14px;
-    width: 2px;
-    height: auto;
   }
 }
 @media (max-width: 640px) {
-  .todo {
-    padding: var(--s5) var(--s4) 0;
+  .first app-stage-object {
+    width: 104px;
+    height: 76px;
+  }
+  .first h3 {
+    padding-right: 96px;
+    font-size: 1.3rem;
   }
   .caption {
-    padding: var(--s5) var(--s4) 0;
-    text-align: left;
+    padding-inline: var(--s4);
   }
-  .counts {
-    gap: var(--s3);
-  }
-  .counts a {
-    padding: var(--s3) var(--s4);
-  }
-  .counts .value {
-    font-size: 1.625rem;
+  .path {
+    margin-top: var(--s4);
   }
 }

@@ -10,6 +10,7 @@ import {
 } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService, Role } from './auth.service';
+import { Stage } from './studio/stages';
 import { Icon, IconName } from './ui/icon';
 
 interface Me {
@@ -41,6 +42,7 @@ const ROLE_NAMES: Record<Role, string> = {
       <nav aria-label="Main">
         @for (link of links; track link.path) {
           <a
+            [class]="link.stage && 'stage-' + link.stage"
             [routerLink]="link.path"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: link.path === '/' }"
@@ -80,13 +82,13 @@ const ROLE_NAMES: Record<Role, string> = {
 export class App {
   protected readonly auth = inject(AuthService);
   protected readonly me = httpResource<Me>(() => '/api/v1/me');
-  protected readonly links: { path: string; label: string; icon: IconName }[] = [
+  protected readonly links: { path: string; label: string; icon: IconName; stage?: Stage }[] = [
     { path: '/', label: 'Home', icon: 'home' },
-    { path: '/sources', label: 'Sources', icon: 'sources' },
-    { path: '/generate', label: 'Generate', icon: 'generate' },
-    { path: '/reports', label: 'Reports', icon: 'reports' },
-    { path: '/approvals', label: 'Approvals', icon: 'approvals' },
-    { path: '/catalogue', label: 'Catalogue', icon: 'catalogue' },
+    { path: '/sources', label: 'Sources', icon: 'sources', stage: 'register' },
+    { path: '/generate', label: 'Generate', icon: 'generate', stage: 'generate' },
+    { path: '/reports', label: 'Reports', icon: 'reports', stage: 'utility' },
+    { path: '/approvals', label: 'Approvals', icon: 'approvals', stage: 'privacy' },
+    { path: '/catalogue', label: 'Catalogue', icon: 'catalogue', stage: 'publish' },
   ];
   protected readonly title = signal('');
   /** Pages about one thing have their own main heading: its name. */

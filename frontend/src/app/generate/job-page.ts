@@ -4,13 +4,23 @@ import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../ui/icon';
 import { Loading } from '../ui/loading';
-import { isActive, Job, Preview } from './jobs.api';
+import { isActive, isNumeric, Job, Preview } from './jobs.api';
 import { ReleasePanel } from '../release/release-panel';
+import { StageObject } from '../studio/stage-object';
 import { pollWhile } from './poll';
 
 @Component({
   selector: 'app-job-page',
-  imports: [DatePipe, DecimalPipe, Icon, KeyValuePipe, Loading, ReleasePanel, RouterLink],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    Icon,
+    KeyValuePipe,
+    Loading,
+    ReleasePanel,
+    RouterLink,
+    StageObject,
+  ],
   template: `
     <p class="back">
       <a [routerLink]="'/' + (section() ?? 'generate')">{{ back() }}</a>
@@ -36,6 +46,22 @@ import { pollWhile } from './poll';
 
       @if (j.error) {
         <p class="error" role="alert">{{ j.error }}</p>
+      }
+      @if (active()) {
+        <section class="card working stage-generate">
+          <app-stage-object subject="assemble" [animated]="true" />
+          <div>
+            <h2>{{ j.status === 'QUEUED' ? 'Waiting to start' : 'Making the new rows' }}</h2>
+            <p>
+              {{
+                j.status === 'QUEUED'
+                  ? 'Another job may be running first.'
+                  : 'Large tables take longer.'
+              }}
+              This page updates by itself. You can leave it: the work goes on.
+            </p>
+          </div>
+        </section>
       }
       @if (j.checks; as checks) {
         <section class="card">
@@ -65,11 +91,14 @@ import { pollWhile } from './poll';
       } @else {
         <section class="card">
           <h2>Rows requested</h2>
-          <ul class="links">
+          <dl class="facts">
             @for (count of j.rowCounts | keyvalue; track count.key) {
-              <li>{{ count.key }}: {{ count.value | number }}</li>
+              <div>
+                <dt>{{ count.key }}</dt>
+                <dd>{{ count.value | number }}</dd>
+              </div>
             }
-          </ul>
+          </dl>
         </section>
       }
 
@@ -91,7 +120,7 @@ import { pollWhile } from './poll';
                 <thead>
                   <tr>
                     @for (column of table.columns; track $index) {
-                      <th scope="col">{{ column }}</th>
+                      <th scope="col" [class.num]="isNumeric(table, $index)">{{ column }}</th>
                     }
                   </tr>
                 </thead>
@@ -99,7 +128,7 @@ import { pollWhile } from './poll';
                   @for (row of table.rows; track $index) {
                     <tr>
                       @for (value of row; track $index) {
-                        <td>{{ value }}</td>
+                        <td [class.num]="isNumeric(table, $index)">{{ value }}</td>
                       }
                     </tr>
                   }
@@ -118,6 +147,31 @@ import { pollWhile } from './poll';
     }
   `,
   styles: `
+    .working {
+      display: grid;
+      grid-template-columns: 290px minmax(0, 1fr);
+      align-items: center;
+      gap: var(--s5);
+      padding-block: var(--s3);
+      background: linear-gradient(100deg, var(--accent-wash), #fff);
+    }
+    .working app-stage-object {
+      height: 112px;
+    }
+    .working h2 {
+      color: var(--accent);
+      font-size: 1.375rem;
+    }
+    @media (max-width: 800px) {
+      .working {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--s2);
+        padding-bottom: var(--s5);
+      }
+      .working app-stage-object {
+        height: 84px;
+      }
+    }
     .passed {
       display: flex;
       align-items: center;
@@ -151,6 +205,8 @@ export class JobPage {
   protected readonly preview = httpResource<Preview[]>(() =>
     this.ready() ? `/api/v1/jobs/${this.id()}/preview` : undefined,
   );
+  protected readonly isNumeric = isNumeric;
+  protected readonly active = computed(() => this.job.hasValue() && isActive(this.job.value()));
   protected readonly seconds = computed(() => {
     const job = this.job.hasValue() ? this.job.value() : null;
     if (!job?.startedAt || !job.finishedAt) return null;
@@ -159,7 +215,7 @@ export class JobPage {
 
   constructor() {
     pollWhile(
-      () => this.job.hasValue() && isActive(this.job.value()),
+      () => this.active(),
       () => this.job.reload(),
     );
   }

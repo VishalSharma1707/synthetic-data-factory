@@ -37,8 +37,8 @@ export function drawFace(slab: Slab, scale: number): HTMLCanvasElement {
   pen.fillStyle = '#ffffff';
   pen.fillRect(0, 0, SLAB_WIDTH, slab.height);
   const shade = pen.createLinearGradient(0, 0, SLAB_WIDTH, HEADER);
-  shade.addColorStop(0, '#1f4dff');
-  shade.addColorStop(1, '#0a2fd0');
+  shade.addColorStop(0, '#1a3fc4');
+  shade.addColorStop(1, '#0b1f7a');
   pen.fillStyle = shade;
   pen.fillRect(0, 0, SLAB_WIDTH, HEADER);
 

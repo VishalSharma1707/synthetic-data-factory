@@ -1,7 +1,6 @@
 import {
   AmbientLight,
   CanvasTexture,
-  CircleGeometry,
   Color,
   ConeGeometry,
   CubicBezierCurve3,
@@ -15,25 +14,23 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   MeshStandardMaterial,
-  PCFShadowMap,
   PerspectiveCamera,
-  PMREMGenerator,
+  PlaneGeometry,
   Raycaster,
   Scene,
   Shape,
   ShapeGeometry,
   SphereGeometry,
   SRGBColorSpace,
-  Texture,
   TubeGeometry,
   Vector2,
   Vector3,
-  WebGLRenderer,
 } from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Schema } from '../sources/sources.api';
 import { layOut, ModelGraph, Slab, SLAB_WIDTH } from './model-graph';
 import { drawFace } from './slab-face';
+import { Loop } from '../studio/loop';
+import { direction, shadowOnly, Studio } from '../studio/studio';
 
 const DEPTH = 0.2;
 const CORNER = 0.14;
@@ -43,10 +40,9 @@ const SWING = 0.11;
 /** Brightness of a slab's front. Any more and white swallows the thin letters. */
 const FACE = 0.62;
 const GLOW = 0.4;
-const EDGE = new Color('#e9eeff');
-const WIRE = new Color('#6f8dff');
-const WIRE_LIT = new Color('#ffffff');
-const WIRE_DIM = new Color('#24409c');
+const WIRE = new Color('#3f63e0');
+const WIRE_LIT = new Color('#6d2fd6');
+const WIRE_DIM = new Color('#b9c6ee');
 
 interface Piece {
   slab: Slab;
@@ -54,6 +50,7 @@ interface Piece {
   body: Mesh;
   face: MeshLambertMaterial;
   edge: MeshStandardMaterial;
+  bright: number;
   lift: number;
 }
 interface Link {
@@ -68,20 +65,18 @@ interface Link {
 export interface SceneEvents {
   hover(table: number | null): void;
   select(table: number | null): void;
-  lost(): void;
 }
 
 /** The moving picture. Knows nothing about Angular; call `dispose` when done. */
 export class ModelScene {
-  private readonly renderer = new WebGLRenderer({ antialias: true, alpha: true });
+  private readonly canvas = document.createElement('canvas');
+  private readonly loop: Loop;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(FIELD, 1, 0.1, 400);
   private readonly lamp = new DirectionalLight('#ffffff', 2.4);
   private readonly world = new Group();
-  private readonly environment: Texture;
-  private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly cleanUp = new AbortController();
-  private readonly watchers: { disconnect(): void }[] = [];
+  private readonly watcher: ResizeObserver;
 
   private schema: Schema = { tables: [], relationships: [] };
   private graph: ModelGraph = { slabs: [], wires: [] };
@@ -92,9 +87,6 @@ export class ModelScene {
   private hovered: number | null = null;
   private selected: number | null = null;
   private dragging = false;
-  private onScreen = false;
-  private frame = 0;
-  private last = 0;
   private clock = 0;
   private swing = 1;
   private zoom = 1;
@@ -103,49 +95,36 @@ export class ModelScene {
   private readonly goal = { ...START, distance: 20, target: new Vector3() };
 
   constructor(
+    private readonly studio: Studio,
     private readonly host: HTMLElement,
     private readonly events: SceneEvents,
   ) {
-    // At least 1.5, so that the small labels stay crisp on ordinary screens.
-    this.renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 1.5), 2));
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = PCFShadowMap;
-    const canvas = this.renderer.domElement;
+    const { canvas } = this;
     canvas.setAttribute('aria-hidden', 'true');
-    canvas.style.display = 'block';
-    canvas.style.touchAction = 'pan-y';
-    // Whatever is left of the floor fades out before the edges of the picture.
-    canvas.style.maskImage =
-      'linear-gradient(to top, transparent, #000 36px), linear-gradient(to right, transparent, #000 24px)';
-    canvas.style.maskComposite = 'intersect';
+    Object.assign(canvas.style, {
+      display: 'block',
+      width: '100%',
+      height: '100%',
+      touchAction: 'pan-y',
+    });
     host.append(canvas);
 
-    const maker = new PMREMGenerator(this.renderer);
-    const room = new RoomEnvironment();
-    this.environment = maker.fromScene(room, 0.05).texture;
-    room.dispose();
-    maker.dispose();
-    this.scene.environment = this.environment;
-    this.scene.environmentIntensity = 0.45;
+    this.scene.environment = studio.environment;
+    this.scene.environmentIntensity = 0.5;
     this.lamp.castShadow = true;
     this.lamp.shadow.mapSize.set(2048, 2048);
-    this.lamp.shadow.radius = 6;
+    this.lamp.shadow.radius = 5;
     this.lamp.shadow.bias = -0.0005;
     this.lamp.shadow.normalBias = 0.03;
-    const rim = new DirectionalLight('#8fa8ff', 1.6);
+    const rim = new DirectionalLight('#8fa8ff', 1.2);
     rim.position.set(6, 3, -8);
     const fill = new AmbientLight('#dce5ff', 0.55);
     this.scene.add(this.world, this.lamp, this.lamp.target, rim, fill);
 
+    this.loop = new Loop(host, (step, still) => this.tick(step, still));
     this.listen(canvas);
-    const size = new ResizeObserver(() => this.resize());
-    size.observe(host);
-    const sight = new IntersectionObserver(([entry]) => {
-      this.onScreen = entry.isIntersecting;
-      this.wake();
-    });
-    sight.observe(host);
-    this.watchers.push(size, sight);
+    this.watcher = new ResizeObserver(() => this.resize());
+    this.watcher.observe(host);
   }
 
   show(schema: Schema): void {
@@ -188,16 +167,12 @@ export class ModelScene {
   }
 
   dispose(): void {
-    cancelAnimationFrame(this.frame);
+    this.loop.dispose();
     this.cleanUp.abort();
-    this.watchers.forEach((watcher) => watcher.disconnect());
-    this.onScreen = false;
+    this.watcher.disconnect();
     this.clear();
-    this.environment.dispose();
     this.lamp.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
-    this.renderer.domElement.remove();
+    this.canvas.remove();
   }
 
   private listen(canvas: HTMLCanvasElement): void {
@@ -274,9 +249,6 @@ export class ModelScene {
       },
       { signal, passive: false },
     );
-    canvas.addEventListener('webglcontextlost', () => this.events.lost(), { signal });
-    document.addEventListener('visibilitychange', () => this.wake(), { signal });
-    this.still.addEventListener('change', () => this.wake(), { signal });
   }
 
   private clear(): void {
@@ -300,11 +272,11 @@ export class ModelScene {
     const { slabs } = this.graph;
     if (!slabs.length) return;
     const scale = slabs.length > 8 ? 230 : 320;
-    const sharpness = this.renderer.capabilities.getMaxAnisotropy();
+    const sharpness = this.studio.sharpness;
     const bevel = 0.035;
     this.pieces = slabs.map((slab) => {
       const outline = roundedOblong(SLAB_WIDTH, slab.height, CORNER);
-      const edge = new MeshStandardMaterial({ color: EDGE, roughness: 0.28, metalness: 0.05 });
+      const edge = new MeshStandardMaterial({ color: '#7f97dc', roughness: 0.4 });
       const body = new Mesh(
         new ExtrudeGeometry(outline, {
           depth: DEPTH - 2 * bevel,
@@ -325,6 +297,8 @@ export class ModelScene {
         uv.setXY(i, uv.getX(i) / SLAB_WIDTH + 0.5, uv.getY(i) / slab.height + 0.5);
       const face = new MeshLambertMaterial({
         map,
+        color: new Color().setScalar(FACE),
+        emissiveIntensity: GLOW,
         emissive: '#ffffff',
         emissiveMap: map,
       });
@@ -335,7 +309,7 @@ export class ModelScene {
       group.add(body, label);
       group.rotation.y = slab.turn;
       this.world.add(group);
-      return { slab, group, body, face, edge, lift: 0 };
+      return { slab, group, body, face, edge, bright: 1, lift: 0 };
     });
     this.addWires();
     this.addFloor();
@@ -385,8 +359,8 @@ export class ModelScene {
     });
     if (!first) return;
     this.drops = new InstancedMesh(
-      new SphereGeometry(0.078, 14, 10),
-      new MeshBasicMaterial({ color: '#ffffff' }),
+      new SphereGeometry(0.09, 14, 10),
+      new MeshBasicMaterial({ color: '#00104d' }),
       first,
     );
     this.drops.frustumCulled = false;
@@ -395,31 +369,11 @@ export class ModelScene {
 
   private addFloor(): void {
     const { slabs } = this.graph;
-    const low = Math.min(...slabs.map((s) => s.y - s.height / 2)) - 0.45;
+    const low = Math.min(...slabs.map((s) => s.y - s.height / 2)) - 0.35;
     const high = Math.max(...slabs.map((s) => s.y + s.height / 2));
     const wide = Math.max(...slabs.map((s) => Math.abs(s.x))) + SLAB_WIDTH;
-    const glow = document.createElement('canvas');
-    glow.width = glow.height = 256;
-    const pen = glow.getContext('2d')!;
-    const fade = pen.createRadialGradient(128, 128, 0, 128, 128, 128);
-    fade.addColorStop(0, '#d8d8d8');
-    fade.addColorStop(0.5, '#707070');
-    fade.addColorStop(0.8, '#1c1c1c');
-    fade.addColorStop(1, '#000000');
-    pen.fillStyle = fade;
-    pen.fillRect(0, 0, 256, 256);
-    const floor = new Mesh(
-      new CircleGeometry(Math.max(wide * 1.1, 4.5), 64),
-      new MeshStandardMaterial({
-        color: '#2f55d8',
-        alphaMap: new CanvasTexture(glow),
-        transparent: true,
-        roughness: 0.75,
-        depthWrite: false,
-      }),
-    );
+    const floor = new Mesh(new PlaneGeometry(wide * 4, wide * 3), shadowOnly());
     floor.rotation.x = -Math.PI / 2;
-    floor.scale.y = 0.6;
     floor.position.y = low;
     floor.receiveShadow = true;
     this.world.add(floor);
@@ -437,7 +391,6 @@ export class ModelScene {
   private resize(): void {
     const { clientWidth: width, clientHeight: height } = this.host;
     if (!width || !height) return;
-    this.renderer.setSize(width, height);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.show(this.schema);
@@ -474,8 +427,9 @@ export class ModelScene {
         );
       }
     }
+    distance *= selected === null ? 1.04 : 1.5;
     // A single small table should not fill the whole picture.
-    distance = Math.max(selected === null ? distance * 1.04 : distance * 1.5, 10);
+    if (slabs.length === 1 || selected !== null) distance = Math.max(distance, 10);
     goal.distance = distance * this.zoom;
     if (jump) {
       now.target.copy(goal.target);
@@ -485,31 +439,22 @@ export class ModelScene {
   }
 
   private wake(): void {
-    if (this.frame || !this.onScreen || document.hidden) return;
-    this.last = performance.now();
-    this.frame = requestAnimationFrame((time) => this.tick(time));
+    this.loop.wake();
   }
 
-  private tick(time: number): void {
-    this.frame = 0;
-    if (!this.onScreen || document.hidden) return;
-    const still = this.still.matches;
-    const step = MathUtils.clamp((time - this.last) / 1000, 0, 0.05);
-    this.last = time;
+  private tick(step: number, still: boolean): void {
     this.clock += step;
     const ease = (speed: number) => (still ? 1 : 1 - Math.exp(-step * speed));
-    this.moveCamera(ease);
+    this.moveCamera(ease, still);
     this.paint(ease(7), still);
-    this.renderer.render(this.scene, this.camera);
-    // Without motion every change is immediate, so one picture is enough.
-    if (!still) this.frame = requestAnimationFrame((next) => this.tick(next));
+    const { clientWidth, clientHeight } = this.host;
+    this.studio.draw(this.scene, this.camera, this.canvas, clientWidth, clientHeight);
   }
 
-  private moveCamera(ease: (speed: number) => number): void {
+  private moveCamera(ease: (speed: number) => number, still: boolean): void {
     const { now, goal, camera } = this;
     // The model sways while nobody is using it.
-    const idle =
-      !this.still.matches && !this.dragging && this.hovered === null && this.selected === null;
+    const idle = !still && !this.dragging && this.hovered === null && this.selected === null;
     this.swing += ((idle ? 1 : 0) - this.swing) * ease(2.5);
     now.angle += (goal.angle - now.angle) * ease(7);
     now.tilt += (goal.tilt - now.tilt) * ease(7);
@@ -526,11 +471,11 @@ export class ModelScene {
     const near = new Set(this.links.filter(touches).flatMap((l) => [l.parent, l.child]));
     this.pieces.forEach((piece, i) => {
       const { slab, group, face, edge } = piece;
-      const goal = lit === null || i === lit || near.has(i) ? 1 : 0.4;
-      const bright = MathUtils.lerp(face.color.r / FACE, goal, ease);
-      face.color.setScalar(bright * FACE);
-      face.emissiveIntensity = GLOW * bright;
-      edge.color.copy(EDGE).multiplyScalar(bright);
+      const goal = lit === null || i === lit || near.has(i) ? 1 : 0.3;
+      piece.bright = MathUtils.lerp(piece.bright, goal, ease);
+      // Slabs out of focus fade into the light background.
+      face.transparent = edge.transparent = piece.bright < 0.99;
+      face.opacity = edge.opacity = piece.bright;
       piece.lift = MathUtils.lerp(piece.lift, i === lit ? 0.4 : 0, ease);
       group.position.set(
         slab.x + Math.sin(slab.turn) * piece.lift,
@@ -554,14 +499,6 @@ export class ModelScene {
     }
     if (this.drops) this.drops.instanceMatrix.needsUpdate = true;
   }
-}
-
-function direction(angle: number, tilt: number): Vector3 {
-  return new Vector3(
-    Math.sin(angle) * Math.cos(tilt),
-    Math.sin(tilt),
-    Math.cos(angle) * Math.cos(tilt),
-  );
 }
 
 /** The point on a slab's left or right edge at a given height. */

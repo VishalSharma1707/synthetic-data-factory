@@ -7,7 +7,14 @@ import { AuthService } from '../auth.service';
 import { ModelView } from '../model-view/model-view';
 import { Icon } from '../ui/icon';
 import { Loading } from '../ui/loading';
-import { editColumn, linkOf, setLink, setPrimaryKey } from './schema-edit';
+import {
+  changedSettings,
+  editColumn,
+  linkOf,
+  setLink,
+  setPrimaryKey,
+  Setting,
+} from './schema-edit';
 import {
   Column,
   DATA_TYPES,
@@ -68,6 +75,11 @@ import {
           <div class="scroll">
             <table>
               <thead>
+                <tr class="groups">
+                  <th scope="colgroup" colspan="2">What it is</th>
+                  <th scope="colgroup" colspan="2">Key and link</th>
+                  <th scope="colgroup" colspan="2">Values</th>
+                </tr>
                 <tr>
                   <th scope="col">Column</th>
                   <th scope="col">Type</th>
@@ -79,10 +91,16 @@ import {
               </thead>
               <tbody>
                 @for (c of table.columns; track c.name) {
+                  @let changes = changed(table.name, c.name);
                   <tr>
-                    <td class="name">{{ c.name }}</td>
+                    <td class="name">
+                      {{ c.name }}
+                      @if (changes.length) {
+                        <span class="edited">Changed</span>
+                      }
+                    </td>
                     @if (canEdit()) {
-                      <td>
+                      <td [class.new]="changes.includes('type')">
                         <select
                           [attr.aria-label]="'Type of ' + c.name"
                           [ngModel]="c.dataType"
@@ -93,7 +111,7 @@ import {
                           }
                         </select>
                       </td>
-                      <td>
+                      <td class="group" [class.new]="changes.includes('key')">
                         <input
                           type="radio"
                           [name]="'key-' + table.name"
@@ -102,7 +120,7 @@ import {
                           (change)="draft.set(setPrimaryKey(schema, table.name, c.name))"
                         />
                       </td>
-                      <td>
+                      <td [class.new]="changes.includes('link')">
                         <select
                           [attr.aria-label]="c.name + ' links to'"
                           [ngModel]="linkOf(schema, table.name, c.name)"
@@ -118,7 +136,7 @@ import {
                           }
                         </select>
                       </td>
-                      <td>
+                      <td class="group" [class.new]="changes.includes('personal')">
                         <input
                           type="checkbox"
                           [attr.aria-label]="c.name + ' is personal data'"
@@ -126,7 +144,7 @@ import {
                           (change)="togglePersonal(table.name, c)"
                         />
                       </td>
-                      <td>
+                      <td [class.new]="changes.includes('provider')">
                         @if (c.personal) {
                           <select
                             [attr.aria-label]="c.name + ' is filled by'"
@@ -143,7 +161,7 @@ import {
                       </td>
                     } @else {
                       <td>{{ c.dataType.toLowerCase() }}</td>
-                      <td>
+                      <td class="group">
                         @if (c.primaryKey) {
                           <span class="mark"><app-icon name="key" [size]="15" />Yes</span>
                         }
@@ -153,7 +171,7 @@ import {
                           <span class="mark"><app-icon name="link" [size]="15" />{{ parent }}</span>
                         }
                       </td>
-                      <td>
+                      <td class="group">
                         @if (c.personal) {
                           <span class="mark personal"><app-icon name="user" [size]="15" />Yes</span>
                         }
@@ -172,15 +190,17 @@ import {
         <p class="error" role="alert">{{ error() }}</p>
       }
       @if (canEdit()) {
-        <div class="actions save" [class.changed]="changed()">
-          <button type="button" class="primary" [disabled]="busy() || !changed()" (click)="save()">
+        <div class="actions save" [class.changed]="unsaved()">
+          <button type="button" class="primary" [disabled]="busy() || !unsaved()" (click)="save()">
             Save changes
           </button>
-          <button type="button" [disabled]="busy() || !changed()" (click)="draft.set(null)">
+          <button type="button" [disabled]="busy() || !unsaved()" (click)="draft.set(null)">
             Undo changes
           </button>
-          @if (changed()) {
-            <span class="muted" role="status">You have unsaved changes.</span>
+          @if (unsaved(); as count) {
+            <span class="muted" role="status">
+              You have unsaved changes in {{ count }} {{ count === 1 ? 'column' : 'columns' }}.
+            </span>
           }
         </div>
       }
@@ -209,6 +229,31 @@ import {
     .name {
       font-weight: 600;
     }
+    .groups th {
+      padding-block: 0.4rem 0;
+      box-shadow: none;
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .groups th + th,
+    thead tr:last-child th:nth-child(2n + 3),
+    .group {
+      border-left: 2px solid #d3dcf2;
+    }
+    /* A stripe here and a word beside the name, so that colour is not the only sign. */
+    td.new {
+      background: #f0e8ff;
+      box-shadow: inset 0 -3px 0 var(--violet);
+    }
+    .edited {
+      margin-left: var(--s2);
+      padding: 0.05rem 0.45rem;
+      border-radius: 99px;
+      background: var(--violet);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 650;
+    }
     .mark {
       display: inline-flex;
       align-items: center;
@@ -229,10 +274,9 @@ import {
       bottom: var(--s4);
       z-index: 2;
       padding: var(--s3) var(--s4);
-      border: 1px solid var(--line);
       border-radius: var(--r3);
-      background: var(--surface);
-      box-shadow: var(--e2);
+      background: linear-gradient(#fff, #eef2fd);
+      box-shadow: var(--high);
     }
     @media (max-width: 640px) {
       .save.changed {
@@ -259,7 +303,13 @@ export class SourceDetailPage {
     source: () => (this.detail.hasValue() ? this.detail.value() : undefined),
     computation: () => null,
   });
-  protected readonly changed = computed(() => this.draft() !== null);
+  /** The number of columns that differ from what is saved. */
+  protected readonly unsaved = computed(
+    () =>
+      this.draft()?.tables.flatMap((t) =>
+        t.columns.filter((c) => this.changed(t.name, c.name).length),
+      ).length ?? 0,
+  );
   protected readonly schema = computed(
     () => this.draft() ?? (this.detail.hasValue() ? this.detail.value().schema : null),
   );
@@ -278,6 +328,12 @@ export class SourceDetailPage {
   protected readonly note = signal('');
   protected readonly error = signal('');
   protected readonly busy = signal(false);
+
+  protected changed(table: string, column: string): Setting[] {
+    const draft = this.draft();
+    if (!draft || !this.detail.hasValue()) return [];
+    return changedSettings(this.detail.value().schema, draft, table, column);
+  }
 
   protected edit(table: string, column: string, change: Partial<Column>): void {
     this.draft.set(editColumn(this.schema()!, table, column, change));

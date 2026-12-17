@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { JobPage } from './job-page';
+import { isNumeric } from './jobs.api';
 
 describe('JobPage', () => {
   async function show(job: object) {
@@ -21,6 +22,18 @@ describe('JobPage', () => {
     fixture.detectChanges();
     return { http, text: () => fixture.nativeElement.textContent as string };
   }
+
+  it('lines up columns that hold only numbers', () => {
+    const table = {
+      table: 't',
+      columns: [],
+      rows: [
+        ['1', '2026-01-02', '', '-2.5'],
+        ['20', '7', '', ''],
+      ],
+    };
+    expect([0, 1, 2, 3].map((i) => isNumeric(table, i))).toEqual([true, false, false, true]);
+  });
 
   it('shows why a job failed and asks for no preview', async () => {
     const { http, text } = await show({

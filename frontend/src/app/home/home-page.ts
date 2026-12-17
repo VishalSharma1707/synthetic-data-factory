@@ -9,13 +9,27 @@ import { ModelView } from '../model-view/model-view';
 import { Dataset } from '../release/datasets.api';
 import { EXAMPLE_SCHEMA } from '../sources/example';
 import { Source, SourceDetail } from '../sources/sources.api';
-import { Icon, IconName } from '../ui/icon';
+import { StageObject } from '../studio/stage-object';
+import { PathStep, StagePath } from '../studio/stage-path';
+import { Icon } from '../ui/icon';
 import { Loading } from '../ui/loading';
-import { nextSteps } from './next-steps';
+import { RowLink } from '../ui/row-link';
+import { greeting, roleWords } from './greeting';
+import { nextSteps, Person } from './next-steps';
 
 @Component({
   selector: 'app-home-page',
-  imports: [DatePipe, DecimalPipe, Icon, Loading, ModelView, RouterLink],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    Icon,
+    Loading,
+    ModelView,
+    RouterLink,
+    RowLink,
+    StageObject,
+    StagePath,
+  ],
   templateUrl: './home-page.html',
   styleUrl: './home-page.css',
 })
@@ -26,6 +40,15 @@ export class HomePage {
   protected readonly jobs = httpResource<Job[]>(() => '/api/v1/jobs');
   protected readonly submitted = httpResource<Dataset[]>(() => '/api/v1/datasets?status=SUBMITTED');
   protected readonly published = httpResource<Dataset[]>(() => '/api/v1/datasets');
+
+  private readonly person: Person = {
+    username: this.auth.username,
+    requester: this.auth.has('DATA_REQUESTER'),
+    owner: this.auth.has('DATA_OWNER'),
+    officer: this.auth.has('PRIVACY_OFFICER'),
+  };
+  protected readonly hello = `${greeting(new Date().getHours())}, ${this.person.username}`;
+  protected readonly role = roleWords(this.person);
 
   private readonly latest = computed(() => {
     if (!this.sources.hasValue()) return undefined;
@@ -55,90 +78,68 @@ export class HomePage {
     const { sources, jobs, submitted, published } = this;
     if (!sources.hasValue() || !jobs.hasValue() || !submitted.hasValue() || !published.hasValue())
       return null;
-    return nextSteps(
-      {
-        username: this.auth.username,
-        requester: this.auth.has('DATA_REQUESTER'),
-        owner: this.auth.has('DATA_OWNER'),
-        officer: this.auth.has('PRIVACY_OFFICER'),
-      },
-      {
-        sources: sources.value(),
-        jobs: jobs.value(),
-        submitted: submitted.value(),
-        published: published.value(),
-      },
-    );
+    return nextSteps(this.person, {
+      sources: sources.value(),
+      jobs: jobs.value(),
+      submitted: submitted.value(),
+      published: published.value(),
+    });
   });
 
-  /** A count is null while it loads or when it could not be loaded. */
-  protected readonly counts = computed(() => {
-    const { sources, jobs, submitted, published } = this;
-    const count = <T>(list: { hasValue(): boolean; value(): T[] | undefined }) =>
-      list.hasValue() ? list.value()! : null;
-    const all = count(sources);
-    const waiting = count(submitted);
-    const pending = all?.filter((s) => s.status === 'PENDING').length;
-    const items: {
-      label: string;
-      value: number | null;
-      link: string;
-      icon: IconName;
-      more?: boolean;
-    }[] = [
-      { label: 'Sources', value: all && all.length, link: '/sources', icon: 'sources' },
+  protected readonly path = computed((): PathStep[] => {
+    const sources = this.sources.hasValue() ? this.sources.value() : null;
+    const jobs = this.jobs.hasValue() ? this.jobs.value() : null;
+    const submitted = this.submitted.hasValue() ? this.submitted.value() : null;
+    const published = this.published.hasValue() ? this.published.value() : null;
+    const made = jobs?.filter((job) => job.datasetId);
+    // The server lists the latest jobs only, so in a full list the true number is higher.
+    const more = jobs && jobs.length >= MAX_JOBS ? 'or more ' : '';
+    const pending = sources?.filter((s) => s.status === 'PENDING').length;
+    return [
       {
-        label: 'Generated datasets',
-        value: count(jobs)?.filter((job) => job.datasetId).length ?? null,
+        stage: 'register',
+        name: 'Register',
+        count: sources && sources.length,
+        words: pending ? `sources, ${pending} waiting for a Data Owner` : 'sources',
+        link: '/sources',
+      },
+      {
+        stage: 'generate',
+        name: 'Generate',
+        count: made?.length ?? null,
+        words: `${more}datasets generated`,
         link: '/generate',
-        icon: 'generate',
-        more: count(jobs)?.length === MAX_JOBS,
       },
       {
-        label: 'Waiting for approval',
-        value: waiting && pending !== undefined ? waiting.length + pending : null,
+        stage: 'utility',
+        name: 'Utility',
+        count: made?.filter((job) => job.mode === 'MODEL').length ?? null,
+        words: `${more}learned from a sample, with reports`,
+        link: '/reports',
+      },
+      {
+        stage: 'privacy',
+        name: 'Privacy',
+        count: submitted && submitted.length,
+        words: 'waiting for a Privacy Officer',
         link: '/approvals',
-        icon: 'approvals',
       },
       {
-        label: 'Published datasets',
-        value: count(published)?.length ?? null,
+        stage: 'publish',
+        name: 'Publish',
+        count: published && published.length,
+        words: 'in the catalogue',
         link: '/catalogue',
-        icon: 'catalogue',
       },
     ];
-    return items;
   });
 
   protected readonly recent = computed(() =>
     this.jobs.hasValue() ? this.jobs.value().slice(0, 5) : [],
   );
   protected readonly totalRows = totalRows;
-  protected readonly shown = 3;
-
-  protected readonly flow = [
-    {
-      name: 'Register',
-      text: 'Bring sample files or a schema. A Data Owner approves it.',
-      link: '/sources',
-    },
-    {
-      name: 'Generate',
-      text: 'Make new rows that follow the same patterns and rules.',
-      link: '/generate',
-    },
-    { name: 'Utility', text: 'Read how close the new data is to the real data.', link: '/reports' },
-    {
-      name: 'Privacy',
-      text: 'Read how well it protects the people in the real data.',
-      link: '/reports',
-    },
-    {
-      name: 'Publish',
-      text: 'A Privacy Officer approves it for the catalogue.',
-      link: '/approvals',
-    },
-  ];
+  /** Actions shown under the first one. */
+  protected readonly others = 2;
 
   constructor() {
     pollWhile(

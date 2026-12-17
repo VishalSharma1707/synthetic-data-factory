@@ -1,164 +1,76 @@
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 import { Icon } from '../ui/icon';
+import { filterRows, ListTools, LONG_LIST, NO_FILTER } from '../ui/list-tools';
 import { Loading } from '../ui/loading';
+import { PageHeader } from '../ui/page-header';
+import { RowLink } from '../ui/row-link';
+import { StageObject } from '../studio/stage-object';
 import { EXAMPLE } from './example';
 import { FileDrop } from './file-drop';
+import { countTables } from './schema-edit';
 import { errorMessage, Source, SourcesApi } from './sources.api';
 
 @Component({
   selector: 'app-sources-page',
-  imports: [DatePipe, FileDrop, FormsModule, Icon, Loading, RouterLink],
-  template: `
-    @if (canRegister) {
-      <form class="card" (ngSubmit)="register()">
-        <h2>Register a source</h2>
-        <fieldset class="kinds">
-          <legend>What do you have?</legend>
-          <label>
-            <input type="radio" name="kind" value="SAMPLE" [(ngModel)]="kind" />
-            <span>
-              <strong>Sample data (CSV files)</strong>
-              The engine learns the patterns from your rows.
-            </span>
-          </label>
-          <label>
-            <input type="radio" name="kind" value="SCHEMA_ONLY" [(ngModel)]="kind" />
-            <span>
-              <strong>A schema with rules, no data</strong>
-              You describe the tables, and rows are made from the rules.
-            </span>
-          </label>
-        </fieldset>
-        <div class="two">
-          <div>
-            <label>Name <input name="name" required maxlength="100" [(ngModel)]="name" /></label>
-            <label>
-              Description (optional)
-              <input name="description" maxlength="1000" [(ngModel)]="description" />
-            </label>
-          </div>
-          <div>
-            @if (kind() === 'SAMPLE') {
-              <app-file-drop [(files)]="files" />
-              <p class="hint">
-                Use public or synthetic data only, never client data. The file name becomes the
-                table name.
-              </p>
-            } @else {
-              <label>
-                Schema (JSON)
-                <textarea
-                  name="schema"
-                  rows="14"
-                  spellcheck="false"
-                  [(ngModel)]="schemaText"
-                ></textarea>
-              </label>
-            }
-          </div>
-        </div>
-        @if (error()) {
-          <p class="error" role="alert">{{ error() }}</p>
-        }
-        <button class="primary" [disabled]="busy()">
-          {{ busy() ? 'Registering…' : 'Register source' }}
-        </button>
-      </form>
-    }
-
-    @if (sources.error()) {
-      <p class="error" role="alert">
-        Could not load sources. <button type="button" (click)="sources.reload()">Try again</button>
-      </p>
-    } @else if (sources.isLoading()) {
-      <app-loading label="Loading sources…" />
-    } @else if (sources.hasValue()) {
-      @if (sources.value().length) {
-        <div class="card flush">
-          <h2>All sources</h2>
-          <div class="scroll">
-            <table class="records">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Type</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Registered by</th>
-                  <th scope="col">Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (source of sources.value(); track source.id) {
-                  <tr>
-                    <td>
-                      <a [routerLink]="['/sources', source.id]">{{ source.name }}</a>
-                    </td>
-                    <td data-label="Type">
-                      {{ source.kind === 'SAMPLE' ? 'Sample data' : 'Schema only' }}
-                    </td>
-                    <td data-label="Status">
-                      <span class="badge" [class]="source.status.toLowerCase()">{{
-                        source.status.toLowerCase()
-                      }}</span>
-                    </td>
-                    <td data-label="Registered by">{{ source.createdBy }}</td>
-                    <td data-label="Date">{{ source.createdAt | date: 'd MMM y, HH:mm' }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
-      } @else {
-        <div class="card empty">
-          <app-icon name="sources" [size]="26" />
-          <h2>No sources registered yet.</h2>
-          <p>
-            A source describes your tables and the links between them. Everything else starts here.
-          </p>
-        </div>
-      }
-    }
-  `,
+  imports: [
+    DatePipe,
+    FileDrop,
+    FormsModule,
+    Icon,
+    ListTools,
+    Loading,
+    PageHeader,
+    RouterLink,
+    RowLink,
+    StageObject,
+  ],
+  templateUrl: './sources-page.html',
   styles: `
     .kinds {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-      gap: 0 var(--s4);
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+      gap: var(--s4);
     }
     .kinds label {
-      display: flex;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
       gap: var(--s3);
-      margin-bottom: var(--s2);
-      padding: var(--s3) var(--s4);
-      border: 1px solid var(--line-strong);
+      margin: 0;
+      padding: var(--s4);
       border-radius: var(--r2);
+      background: var(--raised-face);
+      box-shadow: var(--raised);
       color: var(--ink-2);
       font-weight: 400;
       cursor: pointer;
     }
     .kinds label:hover {
-      border-color: var(--blue);
+      box-shadow: var(--high);
     }
     .kinds label:has(:checked) {
-      border-color: var(--blue);
-      background: var(--blue-wash);
-      box-shadow: inset 0 0 0 1px var(--blue);
+      background: linear-gradient(#f3f7ff, var(--accent-wash));
+      box-shadow:
+        inset 0 0 0 2px var(--accent),
+        inset 0 3px 8px rgb(24 42 120 / 14%);
+    }
+    .kinds label:has(:focus-visible) {
+      outline: 3px solid var(--blue);
+      outline-offset: 3px;
     }
     .kinds strong {
       display: block;
+      margin-bottom: 0.15rem;
       color: var(--ink);
-      font-weight: 600;
+      font-size: 1rem;
+      font-weight: 650;
     }
-    .two {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-      gap: 0 var(--s5);
+    .kinds app-icon {
+      color: var(--accent);
     }
   `,
 })
@@ -175,6 +87,19 @@ export class SourcesPage {
   protected readonly error = signal('');
   protected readonly busy = signal(false);
   protected readonly files = signal<File[]>([]);
+  /** What would be registered, for the summary. */
+  protected readonly contents = computed(() => {
+    if (this.kind() === 'SAMPLE') return this.files().length || 'No files yet';
+    return countTables(this.schemaText()) ?? 'The schema is not valid JSON yet';
+  });
+
+  protected readonly longList = LONG_LIST;
+  protected readonly filter = signal(NO_FILTER);
+  protected readonly found = computed(() =>
+    this.sources.hasValue()
+      ? filterRows(this.sources.value(), this.filter(), (s) => `${s.name} ${s.createdBy}`)
+      : [],
+  );
 
   protected async register(): Promise<void> {
     this.error.set('');

@@ -1,87 +1,86 @@
-<section class="hero">
-  <div class="todo">
-    <h2>What needs doing next</h2>
+<div class="hello">
+  <h2>{{ hello }}</h2>
+  <p>{{ role }}</p>
+</div>
+
+<div class="top">
+  <section class="next" aria-labelledby="next">
     @if (failed()) {
-      <p class="error" role="alert">
-        Could not load everything on this page.
-        <button type="button" (click)="reload()">Try again</button>
-      </p>
+      <div class="card">
+        <h3 id="next">What needs doing next</h3>
+        <p class="error" role="alert">
+          Could not load everything on this page.
+          <button type="button" (click)="reload()">Try again</button>
+        </p>
+      </div>
     } @else if (steps(); as steps) {
-      @if (steps.length) {
-        <ul>
-          @for (step of steps.slice(0, shown); track step.link.join('/') + step.text) {
-            <li>
-              <a [routerLink]="step.link">
-                <span>
-                  <strong>{{ step.text }}</strong>
-                  <span>{{ step.detail }}</span>
-                </span>
-                <app-icon name="arrow" />
-              </a>
-            </li>
-          }
-        </ul>
-        @if (steps.length > shown) {
-          <p class="rest">And {{ steps.length - shown }} more after these.</p>
+      @if (steps[0]; as first) {
+        <div class="card first" [class]="'stage-' + first.stage">
+          <p id="next" class="label">Do this next</p>
+          <app-stage-object [subject]="first.stage" />
+          <h3>{{ first.text }}</h3>
+          <p>{{ first.detail }}</p>
+          <a class="button primary" [routerLink]="first.link"
+            >{{ first.action }}<app-icon name="arrow" [size]="18"
+          /></a>
+        </div>
+        @if (steps.length > 1) {
+          <ul class="others" aria-label="After that">
+            @for (step of steps.slice(1, others + 1); track step.link.join('/') + step.text) {
+              <li [class]="'stage-' + step.stage">
+                <a [routerLink]="step.link">
+                  {{ step.text }}<app-icon name="arrow" [size]="16" />
+                </a>
+              </li>
+            }
+          </ul>
+        }
+        @if (steps.length > others + 1) {
+          <p class="rest">And {{ steps.length - others - 1 }} more after these.</p>
         }
       } @else {
-        <p class="rest">
-          Nothing is waiting for you. Published datasets are in the
-          <a routerLink="/catalogue">catalogue</a>.
-        </p>
+        <div class="card first stage-publish">
+          <p id="next" class="label">Nothing is waiting for you</p>
+          <app-stage-object subject="publish" />
+          <h3>Browse what is published</h3>
+          <p>Published datasets are in the catalogue, ready to download.</p>
+          <a class="button primary" routerLink="/catalogue"
+            >Open the catalogue<app-icon name="arrow" [size]="18"
+          /></a>
+        </div>
       }
     } @else {
-      <p class="rest" role="status">Loading…</p>
+      <app-loading />
     }
-  </div>
-  <div class="model">
+  </section>
+
+  <section class="card flush model" aria-label="Data model">
     @if (model(); as m) {
       <p class="caption">
         @if (m.source; as source) {
-          Latest source: <a [routerLink]="['/sources', source.id]">{{ source.name }}</a>
+          <span
+            >Latest source: <a [routerLink]="['/sources', source.id]">{{ source.name }}</a></span
+          >
         } @else {
-          <span class="tag">Example</span> Households, beneficiaries and payments
+          <span><span class="tag">Example</span> Households, beneficiaries and payments</span>
         }
+        <span class="muted">Drag to turn</span>
       </p>
-      <app-model-view [bare]="true" [schema]="m.schema" />
+      <app-model-view [compact]="true" [schema]="m.schema" />
     } @else {
       <p class="caption" role="status">Loading the latest source…</p>
     }
-  </div>
-</section>
+  </section>
+</div>
 
-<section class="counts" aria-label="Counts">
-  @for (item of counts(); track item.label) {
-    <a class="card lift" [routerLink]="item.link">
-      <app-icon [name]="item.icon" [size]="22" />
-      <span class="label">{{ item.label }}</span>
-      <span class="value">
-        @if (item.value !== null) {
-          {{ item.value | number }}{{ item.more ? ' or more' : '' }}
-        } @else {
-          <span aria-hidden="true">–</span><span class="sr-only">not loaded</span>
-        }
-      </span>
-    </a>
-  }
-</section>
-
-<section class="card">
-  <h2>How a dataset gets released</h2>
-  <ol class="flow">
-    @for (step of flow; track step.name) {
-      <li>
-        <a [routerLink]="step.link">{{ step.name }}</a>
-        <p>{{ step.text }}</p>
-      </li>
-    }
-  </ol>
+<section class="path" aria-label="How a dataset gets released, with the number at each stage">
+  <app-stage-path [steps]="path()" />
 </section>
 
 @if (jobs.hasValue()) {
   <section class="card flush">
     <div class="card-head">
-      <h2>Recent jobs</h2>
+      <h2>Recent work</h2>
       @if (recent().length) {
         <a routerLink="/generate">All generated data</a>
       }
@@ -100,7 +99,7 @@
           </thead>
           <tbody>
             @for (job of recent(); track job.id) {
-              <tr>
+              <tr appRowLink>
                 <td>
                   <a [routerLink]="['/generate', job.id]">{{ job.sourceName }}</a>
                 </td>
@@ -118,8 +117,8 @@
         </table>
       </div>
     } @else {
-      <div class="empty">
-        <app-icon name="generate" [size]="26" />
+      <div class="empty stage-generate">
+        <app-stage-object subject="generate" />
         <p>Nothing generated yet. Jobs appear here as soon as somebody starts one.</p>
       </div>
     }

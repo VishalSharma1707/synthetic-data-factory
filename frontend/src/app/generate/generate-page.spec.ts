@@ -64,6 +64,7 @@ describe('GeneratePage', () => {
       { name: 'payments', rowCount: 900000 },
     ]);
     expect(counts).toEqual(['250', '500000']);
+    expect(page.querySelector('tfoot')!.textContent).toMatch(/Total\s*900,250\s*500,250/);
     expect(page.textContent).toContain('learns patterns from the sample');
   });
 

@@ -1,10 +1,11 @@
 import { Component, model, signal } from '@angular/core';
+import { StageObject } from '../studio/stage-object';
 import { Icon } from '../ui/icon';
 
 /** Choose CSV files with the keyboard or a click, or drop them here. */
 @Component({
   selector: 'app-file-drop',
-  imports: [Icon],
+  imports: [Icon, StageObject],
   template: `
     <label
       [class.over]="over()"
@@ -14,8 +15,11 @@ import { Icon } from '../ui/icon';
     >
       CSV files, one per table
       <span class="area">
-        <app-icon name="upload" [size]="24" />
-        <span>Drop files here or <span class="browse">choose files</span></span>
+        <app-stage-object subject="register" />
+        <span class="words">
+          <app-icon name="upload" [size]="20" />
+          Drop files here or <span class="browse">choose files</span>
+        </span>
       </span>
       <input class="sr-only" type="file" multiple accept=".csv" (change)="choose($event)" />
     </label>
@@ -47,14 +51,17 @@ import { Icon } from '../ui/icon';
       margin: 0;
     }
     .area {
-      display: grid;
-      justify-items: center;
-      gap: var(--s2);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0 var(--s5);
       margin-top: 0.35rem;
-      padding: var(--s5) var(--s4);
+      padding: var(--s3) var(--s4);
       border: 1.5px dashed var(--line-strong);
       border-radius: var(--r2);
-      background: var(--surface-2);
+      background: #f4f7ff;
+      box-shadow: inset 0 3px 8px rgb(24 42 120 / 12%);
       color: var(--ink-2);
       font-weight: 400;
       text-align: center;
@@ -63,8 +70,15 @@ import { Icon } from '../ui/icon';
         background-color 0.15s,
         border-color 0.15s;
     }
+    app-stage-object {
+      width: 100px;
+      height: 66px;
+    }
     app-icon {
       color: var(--blue);
+    }
+    .words app-icon {
+      vertical-align: -4px;
     }
     .browse {
       color: var(--blue);
@@ -100,8 +114,9 @@ import { Icon } from '../ui/icon';
       gap: var(--s2);
       max-width: none;
       padding: 0.3rem 0.35rem 0.3rem 0.75rem;
-      border: 1px solid var(--line);
       border-radius: var(--r2);
+      background: var(--raised-face);
+      box-shadow: var(--e1);
       font-size: 0.875rem;
     }
     .name {

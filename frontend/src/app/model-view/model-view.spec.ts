@@ -8,7 +8,7 @@ describe('ModelView', () => {
     HTMLCanvasElement.prototype.getContext = () => null;
     const fixture = TestBed.createComponent(ModelView);
     fixture.componentRef.setInput('schema', EXAMPLE_SCHEMA);
-    fixture.componentRef.setInput('bare', true);
+    fixture.componentRef.setInput('compact', true);
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
     expect(page.textContent).toContain('The 3D view is not available');

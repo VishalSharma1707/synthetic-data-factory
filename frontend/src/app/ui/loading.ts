@@ -15,9 +15,9 @@ import { Component, input } from '@angular/core';
       gap: 1rem;
       padding: 1.5rem;
       margin-bottom: 1.5rem;
-      border: 1px solid var(--line);
       border-radius: var(--r3);
-      background: var(--surface);
+      background: var(--raised-face);
+      box-shadow: var(--raised);
     }
     div {
       width: 92%;

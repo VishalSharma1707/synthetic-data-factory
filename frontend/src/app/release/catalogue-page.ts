@@ -5,13 +5,28 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../ui/icon';
 import { Loading } from '../ui/loading';
+import { PageHeader } from '../ui/page-header';
+import { Tilt } from '../ui/tilt';
+import { StageObject } from '../studio/stage-object';
 import { Dataset } from './datasets.api';
 
 @Component({
   selector: 'app-catalogue-page',
-  imports: [DatePipe, DecimalPipe, FormsModule, Icon, Loading, RouterLink],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    FormsModule,
+    Icon,
+    Loading,
+    PageHeader,
+    RouterLink,
+    StageObject,
+    Tilt,
+  ],
   template: `
-    <p class="lead">Synthetic datasets approved for use in testing, development and AI.</p>
+    <app-page-header stage="publish" heading="Ready to use">
+      Synthetic datasets approved for use in testing, development and AI.
+    </app-page-header>
 
     @if (datasets.error()) {
       <p class="error" role="alert">Could not load the catalogue.</p>
@@ -24,7 +39,7 @@ import { Dataset } from './datasets.api';
         </label>
         <div class="grid">
           @for (d of found(); track d.id) {
-            <article class="card lift">
+            <article class="card" appTilt>
               <h2>
                 <a [routerLink]="['/catalogue', d.jobId]">{{ d.name }}</a>
               </h2>
@@ -57,7 +72,7 @@ import { Dataset } from './datasets.api';
         </div>
       } @else {
         <div class="card empty">
-          <app-icon name="catalogue" [size]="26" />
+          <app-stage-object class="stage-publish" subject="publish" />
           <h2>Nothing has been published yet.</h2>
           <p>A dataset appears here once a Privacy Officer approves it.</p>
         </div>

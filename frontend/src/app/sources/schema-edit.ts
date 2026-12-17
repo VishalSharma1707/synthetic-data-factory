@@ -62,6 +62,40 @@ export function setLink(
   });
 }
 
+/** The number of tables in a schema being written, or null while it cannot be read. */
+export function countTables(text: string): number | null {
+  try {
+    const { tables } = JSON.parse(text) ?? {};
+    return Array.isArray(tables) ? tables.length : 0;
+  } catch {
+    return null;
+  }
+}
+
+export type Setting = 'type' | 'key' | 'link' | 'personal' | 'provider';
+
+/** The settings of one column that differ from what is saved. */
+export function changedSettings(
+  saved: Schema,
+  now: Schema,
+  table: string,
+  column: string,
+): Setting[] {
+  const find = (schema: Schema) =>
+    schema.tables.find((t) => t.name === table)?.columns.find((c) => c.name === column);
+  const a = find(saved);
+  const b = find(now);
+  if (!a || !b) return [];
+  const changes: [Setting, boolean][] = [
+    ['type', a.dataType !== b.dataType],
+    ['key', a.primaryKey !== b.primaryKey],
+    ['link', linkOf(saved, table, column) !== linkOf(now, table, column)],
+    ['personal', a.personal !== b.personal],
+    ['provider', a.provider !== b.provider],
+  ];
+  return changes.filter(([, changed]) => changed).map(([setting]) => setting);
+}
+
 export function linkOf(schema: Schema, table: string, column: string): string {
   return (
     schema.relationships.find((r) => r.childTable === table && r.childColumn === column)

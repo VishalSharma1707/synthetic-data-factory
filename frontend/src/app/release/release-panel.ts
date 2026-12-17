@@ -159,7 +159,8 @@ import { DatasetDetail, DatasetsApi, Report } from './datasets.api';
     }
     app-loading {
       padding: 0;
-      border: 0;
+      background: none;
+      box-shadow: none;
     }
   `,
 })

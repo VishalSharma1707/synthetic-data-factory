@@ -1,0 +1,220 @@
+<app-page-header stage="generate" heading="Make new rows from an approved source">
+  Choose a source and how many rows you need. Every row is checked again after it is made.
+</app-page-header>
+
+@if (canRequest) {
+  <form class="card guided stage-generate" (ngSubmit)="submit()">
+    <h2>Generate data</h2>
+    @if (usable().length) {
+      <section>
+        <div>
+          <h3>Choose a source</h3>
+          <p class="help">
+            @if (chosen(); as source) {
+              @if (source.kind === 'SAMPLE') {
+                The engine learns patterns from the sample and makes new rows, with personal columns
+                filled with made-up values.
+              } @else {
+                Rows are made from the rules alone.
+              }
+            } @else {
+              Only sources approved by a Data Owner are listed.
+            }
+          </p>
+        </div>
+        <div>
+          <label>
+            Approved source
+            <select name="source" [(ngModel)]="sourceId">
+              <option value="">Choose a source</option>
+              @for (source of usable(); track source.id) {
+                <option [value]="source.id">
+                  {{ source.name }} ({{ source.kind === 'SAMPLE' ? 'sample data' : 'schema only' }})
+                </option>
+              }
+            </select>
+          </label>
+          @if (detail.error()) {
+            <p class="error" role="alert">
+              Could not load this source.
+              <button type="button" (click)="detail.reload()">Try again</button>
+            </p>
+          }
+        </div>
+      </section>
+      @if (tables().length) {
+        <section>
+          <div>
+            <h3>Rows per table</h3>
+            <p class="help">
+              Starts at the size of the sample, or at 1,000 without one. The most is
+              {{ maxRows | number }} per table.
+            </p>
+          </div>
+          <fieldset>
+            <legend class="sr-only">Rows per table</legend>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Table</th>
+                  @if (chosen()?.kind === 'SAMPLE') {
+                    <th scope="col" class="num">In the sample</th>
+                  }
+                  <th scope="col" class="num">To generate</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (table of tables(); track table.name) {
+                  <tr>
+                    <td>
+                      <label [for]="'rows-' + $index">{{ table.name }}</label>
+                    </td>
+                    @if (chosen()?.kind === 'SAMPLE') {
+                      <td class="num">
+                        {{ table.rowCount === null ? 'not known' : (table.rowCount | number) }}
+                      </td>
+                    }
+                    <td class="num">
+                      <input
+                        type="number"
+                        min="1"
+                        [id]="'rows-' + $index"
+                        [max]="maxRows"
+                        [name]="'rows-' + table.name"
+                        [ngModel]="counts()[table.name]"
+                        (ngModelChange)="setCount(table.name, $event)"
+                      />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">Total</th>
+                  @if (chosen()?.kind === 'SAMPLE') {
+                    <td class="num">{{ sampleTotal() | number }}</td>
+                  }
+                  <td class="num">{{ total() | number }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </fieldset>
+        </section>
+        <section>
+          <div>
+            <h3>Repeat it later</h3>
+            <p class="help">
+              Leave the seed empty for a new one. It is shown with the result, so you can use it
+              again.
+            </p>
+          </div>
+          <div>
+            <label>
+              Seed (optional: use the same one to get the same data again)
+              <input type="number" name="seed" min="1" max="2147483647" [(ngModel)]="seed" />
+            </label>
+          </div>
+        </section>
+      }
+      <div class="bar">
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+        <dl class="summary">
+          <div>
+            <dt>Source</dt>
+            <dd>{{ chosen()?.name ?? 'Not chosen yet' }}</dd>
+          </div>
+          @if (tables().length) {
+            <div>
+              <dt>Rows</dt>
+              <dd>{{ total() | number }}</dd>
+            </div>
+            <div>
+              <dt>Tables</dt>
+              <dd>{{ tables().length }}</dd>
+            </div>
+            <div>
+              <dt>Seed</dt>
+              <dd>{{ seed() ?? 'New' }}</dd>
+            </div>
+          }
+        </dl>
+        <button class="primary" [disabled]="busy() || !tables().length">Generate data</button>
+      </div>
+    } @else if (sources.hasValue()) {
+      <p class="none">
+        There is no approved source yet. Register one under
+        <a routerLink="/sources">Sources</a>, then ask a Data Owner to approve it.
+      </p>
+    } @else if (sources.error()) {
+      <p class="none">
+        Could not load the sources.
+        <button type="button" class="small" (click)="sources.reload()">Try again</button>
+      </p>
+    } @else {
+      <p class="none" role="status">Loading the sources…</p>
+    }
+  </form>
+}
+
+@if (jobs.error()) {
+  <p class="error" role="alert">
+    Could not load jobs. <button type="button" (click)="jobs.reload()">Try again</button>
+  </p>
+} @else if (jobs.hasValue()) {
+  @if (jobs.value().length) {
+    <div class="card flush">
+      <div class="card-head">
+        <h2>All generated data</h2>
+        @if (jobs.value().length > longList) {
+          <app-list-tools [rows]="jobs.value()" [shown]="found().length" [(filter)]="filter" />
+        }
+      </div>
+      <div class="scroll long">
+        <table class="records">
+          <thead>
+            <tr>
+              <th scope="col">Source</th>
+              <th scope="col">Made from</th>
+              <th scope="col" class="num">Rows</th>
+              <th scope="col">Status</th>
+              <th scope="col">Requested by</th>
+              <th scope="col">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (job of found(); track job.id) {
+              <tr appRowLink>
+                <td>
+                  <a [routerLink]="['/generate', job.id]">{{ job.sourceName }}</a>
+                </td>
+                <td data-label="Made from">{{ job.mode === 'MODEL' ? 'Sample' : 'Rules' }}</td>
+                <td data-label="Rows" class="num">{{ totalRows(job) | number }}</td>
+                <td data-label="Status">
+                  <span class="badge" [class]="job.status.toLowerCase()">{{
+                    job.status.toLowerCase()
+                  }}</span>
+                </td>
+                <td data-label="Requested by">{{ job.requestedBy }}</td>
+                <td data-label="Date">{{ job.requestedAt | date: 'd MMM y, HH:mm' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">No job matches.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else {
+    <div class="card empty stage-generate">
+      <app-stage-object subject="generate" />
+      <h2>Nothing generated yet.</h2>
+      <p>Each run appears here with its status, so you can open the data and its checks.</p>
+    </div>
+  }
+} @else {
+  <app-loading label="Loading jobs…" />
+}

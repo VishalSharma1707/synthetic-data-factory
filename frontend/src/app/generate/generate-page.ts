@@ -5,8 +5,11 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 import { errorMessage, Source, SourceDetail } from '../sources/sources.api';
-import { Icon } from '../ui/icon';
+import { filterRows, ListTools, LONG_LIST, NO_FILTER } from '../ui/list-tools';
 import { Loading } from '../ui/loading';
+import { PageHeader } from '../ui/page-header';
+import { RowLink } from '../ui/row-link';
+import { StageObject } from '../studio/stage-object';
 import { isActive, Job, JobsApi, totalRows } from './jobs.api';
 import { pollWhile } from './poll';
 
@@ -14,135 +17,56 @@ const MAX_ROWS = 500_000;
 
 @Component({
   selector: 'app-generate-page',
-  imports: [DatePipe, DecimalPipe, FormsModule, Icon, Loading, RouterLink],
-  template: `
-    @if (canRequest) {
-      <form class="card" (ngSubmit)="submit()">
-        <h2>Generate data</h2>
-        @if (usable().length) {
-          <label>
-            Approved source
-            <select name="source" [(ngModel)]="sourceId">
-              <option value="">Choose a source</option>
-              @for (source of usable(); track source.id) {
-                <option [value]="source.id">
-                  {{ source.name }} ({{ source.kind === 'SAMPLE' ? 'sample data' : 'schema only' }})
-                </option>
-              }
-            </select>
-          </label>
-          @if (chosen(); as source) {
-            <p class="hint">
-              @if (source.kind === 'SAMPLE') {
-                The engine learns patterns from the sample and makes new rows, with personal columns
-                filled with made-up values.
-              } @else {
-                Rows are made from the rules alone.
-              }
-            </p>
-          }
-          @if (detail.error()) {
-            <p class="error" role="alert">
-              Could not load this source.
-              <button type="button" (click)="detail.reload()">Try again</button>
-            </p>
-          }
-          @if (tables().length) {
-            <fieldset class="rows">
-              <legend>Rows per table</legend>
-              @for (table of tables(); track table.name) {
-                <label>
-                  {{ table.name }}
-                  <input
-                    type="number"
-                    min="1"
-                    [max]="maxRows"
-                    [name]="'rows-' + table.name"
-                    [ngModel]="counts()[table.name]"
-                    (ngModelChange)="setCount(table.name, $event)"
-                  />
-                </label>
-              }
-            </fieldset>
-            <label>
-              Seed (optional: use the same one to get the same data again)
-              <input type="number" name="seed" min="1" max="2147483647" [(ngModel)]="seed" />
-            </label>
-          }
-          @if (error()) {
-            <p class="error" role="alert">{{ error() }}</p>
-          }
-          <button class="primary" [disabled]="busy() || !tables().length">Generate data</button>
-        } @else if (sources.hasValue()) {
-          <p class="muted">
-            There is no approved source yet. Register one under
-            <a routerLink="/sources">Sources</a>, then ask a Data Owner to approve it.
-          </p>
-        }
-      </form>
-    }
-
-    @if (jobs.error()) {
-      <p class="error" role="alert">
-        Could not load jobs. <button type="button" (click)="jobs.reload()">Try again</button>
-      </p>
-    } @else if (jobs.hasValue()) {
-      @if (jobs.value().length) {
-        <div class="card flush">
-          <h2>All generated data</h2>
-          <div class="scroll">
-            <table class="records">
-              <thead>
-                <tr>
-                  <th scope="col">Source</th>
-                  <th scope="col">Made from</th>
-                  <th scope="col" class="num">Rows</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Requested by</th>
-                  <th scope="col">Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (job of jobs.value(); track job.id) {
-                  <tr>
-                    <td>
-                      <a [routerLink]="['/generate', job.id]">{{ job.sourceName }}</a>
-                    </td>
-                    <td data-label="Made from">{{ job.mode === 'MODEL' ? 'Sample' : 'Rules' }}</td>
-                    <td data-label="Rows" class="num">{{ totalRows(job) | number }}</td>
-                    <td data-label="Status">
-                      <span class="badge" [class]="job.status.toLowerCase()">{{
-                        job.status.toLowerCase()
-                      }}</span>
-                    </td>
-                    <td data-label="Requested by">{{ job.requestedBy }}</td>
-                    <td data-label="Date">{{ job.requestedAt | date: 'd MMM y, HH:mm' }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
-      } @else {
-        <div class="card empty">
-          <app-icon name="generate" [size]="26" />
-          <h2>Nothing generated yet.</h2>
-          <p>Each run appears here with its status, so you can open the data and its checks.</p>
-        </div>
-      }
-    } @else {
-      <app-loading label="Loading jobs…" />
-    }
-  `,
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    FormsModule,
+    ListTools,
+    Loading,
+    PageHeader,
+    RouterLink,
+    RowLink,
+    StageObject,
+  ],
+  templateUrl: './generate-page.html',
   styles: `
-    .rows {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
-      gap: 0 var(--s4);
-      max-width: 60rem;
+    fieldset {
+      margin: 0;
+      overflow: hidden;
+      border-radius: var(--r2);
+      box-shadow: var(--raised);
     }
-    .rows label {
+    fieldset label {
+      margin: 0;
       overflow-wrap: anywhere;
+      white-space: normal;
+    }
+    fieldset :is(td, th) {
+      padding: 0.4rem var(--s4);
+    }
+    fieldset input {
+      width: 9rem;
+      text-align: right;
+    }
+    tfoot :is(td, th) {
+      padding-block: 0.65rem;
+      border: 0;
+      background: linear-gradient(#f5f8ff, #e9eefb);
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+    .none {
+      margin: 0;
+      padding: var(--s5);
+      color: var(--ink-2);
+    }
+    @media (max-width: 640px) {
+      fieldset :is(td, th) {
+        padding-inline: 0.6rem;
+      }
+      fieldset input {
+        width: 6.5rem;
+      }
     }
   `,
 })
@@ -168,6 +92,20 @@ export class GeneratePage {
   );
   protected readonly counts = linkedSignal<Record<string, number | null>>(() =>
     Object.fromEntries(this.tables().map((t) => [t.name, Math.min(t.rowCount || 1000, MAX_ROWS)])),
+  );
+  protected readonly total = computed(() =>
+    Object.values(this.counts()).reduce<number>((sum, count) => sum + (count ?? 0), 0),
+  );
+  protected readonly sampleTotal = computed(() =>
+    this.tables().reduce((sum, table) => sum + (table.rowCount ?? 0), 0),
+  );
+
+  protected readonly longList = LONG_LIST;
+  protected readonly filter = signal(NO_FILTER);
+  protected readonly found = computed(() =>
+    this.jobs.hasValue()
+      ? filterRows(this.jobs.value(), this.filter(), (j) => `${j.sourceName} ${j.requestedBy}`)
+      : [],
   );
   protected readonly seed = signal<number | null>(null);
   protected readonly error = signal('');

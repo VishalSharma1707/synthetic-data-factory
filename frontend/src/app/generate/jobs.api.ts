@@ -39,6 +39,12 @@ export const isActive = (job: Job) => job.status === 'QUEUED' || job.status === 
 export const totalRows = (job: Job) =>
   Object.values(job.rowCounts).reduce((sum, count) => sum + count, 0);
 
+/** Whether a column holds only numbers, so that it can be lined up on the right. */
+export function isNumeric({ rows }: Preview, column: number): boolean {
+  const values = rows.map((row) => row[column]).filter(Boolean);
+  return values.length > 0 && values.every((value) => /^-?\d+(\.\d+)?$/.test(value));
+}
+
 @Injectable({ providedIn: 'root' })
 export class JobsApi {
   private readonly http = inject(HttpClient);
