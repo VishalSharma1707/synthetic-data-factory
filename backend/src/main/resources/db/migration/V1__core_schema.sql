@@ -71,6 +71,7 @@ CREATE TABLE dataset (
     name          text NOT NULL,
     status        text NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT', 'SUBMITTED', 'PUBLISHED', 'REJECTED')),
     storage_key   text NOT NULL,
+    checks        jsonb NOT NULL,             -- proof that keys, links and rules held when it was made
     created_by    text NOT NULL,
     created_at    timestamptz NOT NULL DEFAULT now(),
     decided_by    text,

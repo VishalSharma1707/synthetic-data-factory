@@ -25,6 +25,11 @@ public class FileStorage {
         Files.copy(content, target);
     }
 
+    /** For formats that need random access, such as zip. */
+    public Path path(String key) {
+        return resolve(key);
+    }
+
     public InputStream open(String key) throws IOException {
         return Files.newInputStream(resolve(key));
     }

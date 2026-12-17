@@ -17,3 +17,7 @@
 | 13 | 17 Dec 2026 | Keys and links a user claims are re-checked against the full uploaded files | Trust the user's edit | 100% referential integrity needs a correct starting point | Decided |
 | 14 | 17 Dec 2026 | Single-column primary keys only | Composite keys | Covers the demo schema; composite keys add a lot of work | Decided |
 | 15 | 17 Dec 2026 | The Data Owner may approve a source with warnings, which stay visible | Block approval | The owner is accountable and may know the column is safe | Proposed |
+| 16 | 17 Dec 2026 | Java checks every generated file again before it is accepted | Trust the generator | A separate check means a generator bug cannot hide itself | Decided |
+| 17 | 17 Dec 2026 | Made-up Aadhaar, PAN and phone numbers use forms that are never issued | Realistic-looking numbers | A random realistic number could belong to a real person. Some strict format checks will refuse ours | Proposed |
+| 18 | 17 Dec 2026 | The rules engine uses only the Python standard library | Faker | No licence question and nothing extra to install; names come from our own short list | Decided |
+| 19 | 17 Dec 2026 | Unreleased datasets can be previewed (20 rows per table) but not downloaded | Allow download at once | Nothing leaves before the release approval | Decided |

@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /** A multi-table schema: what discovery produces, users correct, and generators consume. */
-public record Schema(@NotEmpty @Size(max = 20) @Valid List<Table> tables, @Valid List<Relationship> relationships) {
+public record Schema(@NotEmpty @Size(max = 20) List<@Valid Table> tables, List<@Valid Relationship> relationships) {
 
     public enum DataType { INTEGER, DECIMAL, TEXT, CATEGORY, BOOLEAN, DATE, TIMESTAMP }
 
@@ -20,7 +20,7 @@ public record Schema(@NotEmpty @Size(max = 20) @Valid List<Table> tables, @Valid
     }
 
     public record Table(@NotBlank @Size(max = 63) String name, Long rowCount,
-                        @NotEmpty @Size(max = 200) @Valid List<Column> columns) {}
+                        @NotEmpty @Size(max = 200) List<@Valid Column> columns) {}
 
     public record Column(@NotBlank @Size(max = 100) String name, @NotNull DataType dataType, boolean nullable,
                          boolean primaryKey, boolean personal, Provider provider, Map<String, Object> rules) {

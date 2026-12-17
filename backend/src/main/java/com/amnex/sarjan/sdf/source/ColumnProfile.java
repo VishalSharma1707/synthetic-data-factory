@@ -58,7 +58,11 @@ final class ColumnProfile {
     }
 
     boolean isUniqueAndFilled() {
-        return filled > 0 && blank == 0 && distinct.size() == filled;
+        return filled > 0 && blank == 0 && hasNoRepeats();
+    }
+
+    boolean hasNoRepeats() {
+        return distinct.size() == filled;
     }
 
     DataType type() {

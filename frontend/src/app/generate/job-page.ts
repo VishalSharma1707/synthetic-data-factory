@@ -1,0 +1,129 @@
+import { DatePipe, DecimalPipe, KeyValuePipe } from '@angular/common';
+import { httpResource } from '@angular/common/http';
+import { Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { isActive, Job, Preview } from './jobs.api';
+import { pollWhile } from './poll';
+
+@Component({
+  selector: 'app-job-page',
+  imports: [DatePipe, DecimalPipe, KeyValuePipe, RouterLink],
+  template: `
+    <p><a routerLink="/generate">All generated data</a></p>
+    @if (job.error()) {
+      <p class="error" role="alert">Could not load this job.</p>
+    } @else if (job.hasValue()) {
+      @let j = job.value();
+      <h1>
+        {{ j.sourceName }}
+        <span class="badge" [class]="j.status.toLowerCase()" role="status">{{
+          j.status.toLowerCase()
+        }}</span>
+      </h1>
+      <p class="muted">
+        Requested by {{ j.requestedBy }} on {{ j.requestedAt | date: 'd MMM y, HH:mm' }}. Generated
+        from rules, seed {{ j.seed }}.
+        @if (seconds() !== null) {
+          Took {{ seconds() | number: '1.0-1' }} seconds.
+        }
+      </p>
+
+      @if (j.error) {
+        <p class="error" role="alert">{{ j.error }}</p>
+      }
+      @if (j.checks; as checks) {
+        <section class="card">
+          <h2>Checks passed</h2>
+          <p>Every row was checked again after it was generated.</p>
+          <dl class="facts">
+            <div>
+              <dt>Rows</dt>
+              <dd>{{ checks.rows | number }}</dd>
+            </div>
+            <div>
+              <dt>Keys without repeats</dt>
+              <dd>{{ checks.keys }} of {{ checks.keys }}</dd>
+            </div>
+            <div>
+              <dt>Links without orphans</dt>
+              <dd>{{ checks.links }} of {{ checks.links }}</dd>
+            </div>
+            <div>
+              <dt>Rules met</dt>
+              <dd>{{ checks.rules }} of {{ checks.rules }}</dd>
+            </div>
+          </dl>
+        </section>
+      } @else {
+        <section class="card">
+          <h2>Rows requested</h2>
+          <ul class="links">
+            @for (count of j.rowCounts | keyvalue; track count.key) {
+              <li>{{ count.key }}: {{ count.value | number }}</li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (preview.hasValue()) {
+        @for (table of preview.value(); track table.table) {
+          <section class="card">
+            <h2>
+              {{ table.table }}
+              <span class="muted"
+                >(first {{ table.rows.length }} of {{ j.rowCounts[table.table] | number }})</span
+              >
+            </h2>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    @for (column of table.columns; track $index) {
+                      <th>{{ column }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of table.rows; track $index) {
+                    <tr>
+                      @for (value of row; track $index) {
+                        <td>{{ value }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+      } @else if (preview.error()) {
+        <p class="error" role="alert">Could not load the preview.</p>
+      }
+    } @else {
+      <p class="muted">Loading…</p>
+    }
+  `,
+})
+export class JobPage {
+  readonly id = input.required<string>();
+
+  protected readonly job = httpResource<Job>(() => `/api/v1/jobs/${this.id()}`);
+  private readonly ready = computed(
+    () => this.job.hasValue() && this.job.value().datasetId !== null,
+  );
+  protected readonly preview = httpResource<Preview[]>(() =>
+    this.ready() ? `/api/v1/jobs/${this.id()}/preview` : undefined,
+  );
+  protected readonly seconds = computed(() => {
+    const job = this.job.hasValue() ? this.job.value() : null;
+    if (!job?.startedAt || !job.finishedAt) return null;
+    return (Date.parse(job.finishedAt) - Date.parse(job.startedAt)) / 1000;
+  });
+
+  constructor() {
+    pollWhile(
+      () => this.job.hasValue() && isActive(this.job.value()),
+      () => this.job.reload(),
+    );
+  }
+}

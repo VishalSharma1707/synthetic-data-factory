@@ -13,6 +13,9 @@ const EXAMPLE = JSON.stringify(
         name: 'household',
         columns: [
           { name: 'household_id', dataType: 'INTEGER', primaryKey: true },
+          { name: 'state', dataType: 'TEXT', provider: 'IN_STATE' },
+          { name: 'district', dataType: 'TEXT', provider: 'IN_DISTRICT' },
+          { name: 'pin_code', dataType: 'TEXT', provider: 'IN_PINCODE' },
           { name: 'members', dataType: 'INTEGER', rules: { min: 1, max: 12 } },
         ],
       },
@@ -23,6 +26,20 @@ const EXAMPLE = JSON.stringify(
           { name: 'household_id', dataType: 'INTEGER' },
           { name: 'full_name', dataType: 'TEXT', personal: true, provider: 'IN_NAME' },
           { name: 'gender', dataType: 'CATEGORY', rules: { values: ['F', 'M', 'O'] } },
+          {
+            name: 'date_of_birth',
+            dataType: 'DATE',
+            rules: { min: '1945-01-01', max: '2008-12-31' },
+          },
+        ],
+      },
+      {
+        name: 'payment',
+        columns: [
+          { name: 'payment_id', dataType: 'INTEGER', primaryKey: true },
+          { name: 'beneficiary_id', dataType: 'INTEGER' },
+          { name: 'amount', dataType: 'DECIMAL', rules: { min: 500, max: 5000 } },
+          { name: 'paid_on', dataType: 'DATE', rules: { min: '2026-01-01', max: '2026-12-31' } },
         ],
       },
     ],
@@ -32,6 +49,12 @@ const EXAMPLE = JSON.stringify(
         childColumn: 'household_id',
         parentTable: 'household',
         parentColumn: 'household_id',
+      },
+      {
+        childTable: 'payment',
+        childColumn: 'beneficiary_id',
+        parentTable: 'beneficiary',
+        parentColumn: 'beneficiary_id',
       },
     ],
   },

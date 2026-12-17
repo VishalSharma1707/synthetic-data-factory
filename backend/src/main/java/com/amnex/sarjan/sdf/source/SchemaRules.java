@@ -33,6 +33,8 @@ final class SchemaRules {
                 if (!columnNames.add(column.name().toLowerCase(Locale.ROOT))) problems.add("Two columns are named " + label);
                 byName.put(column.name(), column);
                 if (column.primaryKey() && column.nullable()) problems.add(label + " is a primary key, so it cannot be empty");
+                if (column.primaryKey() && column.dataType() != DataType.INTEGER && column.dataType() != DataType.TEXT)
+                    problems.add(label + " is a primary key, so its type must be integer or text");
                 if (column.personal() && column.provider() == null)
                     problems.add(label + " is personal, so it needs a provider to fill it");
                 checkRules(label, column, problems);

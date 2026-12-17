@@ -28,7 +28,7 @@ final class SampleCheck {
                 if (column.primaryKey() && !profile.isUniqueAndFilled())
                     problems.add(label + " has blank or repeated values, so it cannot be a primary key");
                 if (!column.nullable() && profile.hasBlanks()) problems.add(label + " has blank values, so it must allow them");
-                if (!canRead(profile.type(), column.dataType()))
+                if (!profile.distinct.isEmpty() && !canRead(profile.type(), column.dataType()))
                     problems.add(label + " holds values that are not " + column.dataType());
             }
         }

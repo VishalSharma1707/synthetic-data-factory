@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { GeneratePage } from './generate/generate-page';
+import { JobPage } from './generate/job-page';
 import { Placeholder } from './pages/placeholder';
 import { SourceDetailPage } from './sources/source-detail';
 import { SourcesPage } from './sources/sources-page';
@@ -14,7 +16,8 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'sources' },
   { path: 'sources', title: 'Sources', component: SourcesPage },
   { path: 'sources/:id', title: 'Source', component: SourceDetailPage },
-  screen('generate', 'Generate', 'Create synthetic tables from a model or from rules.'),
+  { path: 'generate', title: 'Generate', component: GeneratePage },
+  { path: 'generate/:id', title: 'Generated data', component: JobPage },
   screen('reports', 'Reports', 'Review utility and privacy results for a dataset.'),
   screen('approvals', 'Approvals', 'Approve or reject a dataset for release.'),
   screen('catalogue', 'Catalogue', 'Find and download approved datasets.'),
