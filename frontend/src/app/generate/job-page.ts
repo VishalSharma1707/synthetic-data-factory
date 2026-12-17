@@ -3,13 +3,16 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { isActive, Job, Preview } from './jobs.api';
+import { ReleasePanel } from '../release/release-panel';
 import { pollWhile } from './poll';
 
 @Component({
   selector: 'app-job-page',
-  imports: [DatePipe, DecimalPipe, KeyValuePipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, KeyValuePipe, ReleasePanel, RouterLink],
   template: `
-    <p><a routerLink="/generate">All generated data</a></p>
+    <p>
+      <a [routerLink]="'/' + (section() ?? 'generate')">{{ back() }}</a>
+    </p>
     @if (job.error()) {
       <p class="error" role="alert">Could not load this job.</p>
     } @else if (job.hasValue()) {
@@ -65,6 +68,10 @@ import { pollWhile } from './poll';
         </section>
       }
 
+      @if (j.datasetId; as datasetId) {
+        <app-release-panel [datasetId]="datasetId" />
+      }
+
       @if (preview.hasValue()) {
         @for (table of preview.value(); track table.table) {
           <section class="card">
@@ -106,6 +113,15 @@ import { pollWhile } from './poll';
 })
 export class JobPage {
   readonly id = input.required<string>();
+  /** The menu section the user came from. */
+  readonly section = input<'generate' | 'approvals' | 'catalogue'>('generate');
+
+  protected readonly back = computed(
+    () =>
+      ({ generate: 'All generated data', approvals: 'All approvals', catalogue: 'Catalogue' })[
+        this.section() ?? 'generate'
+      ],
+  );
 
   protected readonly job = httpResource<Job>(() => `/api/v1/jobs/${this.id()}`);
   private readonly ready = computed(

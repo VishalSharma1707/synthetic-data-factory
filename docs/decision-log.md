@@ -21,3 +21,6 @@
 | 17 | 17 Dec 2026 | Made-up Aadhaar, PAN and phone numbers use forms that are never issued | Realistic-looking numbers | A random realistic number could belong to a real person. Some strict format checks will refuse ours | Proposed |
 | 18 | 17 Dec 2026 | The rules engine uses only the Python standard library | Faker | No licence question and nothing extra to install; names come from our own short list | Decided |
 | 19 | 17 Dec 2026 | Unreleased datasets can be previewed (20 rows per table) but not downloaded | Allow download at once | Nothing leaves before the release approval | Decided |
+| 20 | 17 Dec 2026 | Model-based data cannot be released until its utility and privacy reports exist and pass | Let the Privacy Officer override | A clear rule is easier to defend than a judgement call | Decided |
+| 21 | 17 Dec 2026 | Rules-only data needs no utility or privacy report | Require both for everything | It never saw source data, so there is nothing to compare or leak. Its proof is the check of keys, links and rules | Proposed |
+| 22 | 17 Dec 2026 | A decision is final: rejected data is generated again, not resubmitted | Allow resubmission | Keeps the audit trail simple | Decided |

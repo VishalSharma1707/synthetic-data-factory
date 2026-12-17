@@ -27,6 +27,12 @@ import { pollWhile } from './poll';
               }
             </select>
           </label>
+          @if (detail.error()) {
+            <p class="error" role="alert">
+              Could not load this schema.
+              <button type="button" (click)="detail.reload()">Try again</button>
+            </p>
+          }
           @if (tables().length) {
             <fieldset>
               <legend>Rows per table</legend>
@@ -118,7 +124,7 @@ export class GeneratePage {
       : [],
   );
   protected readonly sourceId = signal('');
-  private readonly detail = httpResource<SourceDetail>(() =>
+  protected readonly detail = httpResource<SourceDetail>(() =>
     this.sourceId() ? `/api/v1/sources/${this.sourceId()}` : undefined,
   );
   protected readonly tables = computed(() =>

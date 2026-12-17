@@ -69,11 +69,13 @@ CREATE TABLE dataset (
     id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     job_id        uuid NOT NULL UNIQUE REFERENCES generation_job,
     name          text NOT NULL,
+    description   text NOT NULL DEFAULT '',   -- what it is for; given when submitted
     status        text NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT', 'SUBMITTED', 'PUBLISHED', 'REJECTED')),
     storage_key   text NOT NULL,
     checks        jsonb NOT NULL,             -- proof that keys, links and rules held when it was made
     created_by    text NOT NULL,
     created_at    timestamptz NOT NULL DEFAULT now(),
+    submitted_at  timestamptz,
     decided_by    text,
     decided_at    timestamptz,
     decision_note text,
