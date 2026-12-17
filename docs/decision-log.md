@@ -24,3 +24,5 @@
 | 20 | 17 Dec 2026 | Model-based data cannot be released until its utility and privacy reports exist and pass | Let the Privacy Officer override | A clear rule is easier to defend than a judgement call | Decided |
 | 21 | 17 Dec 2026 | Rules-only data needs no utility or privacy report | Require both for everything | It never saw source data, so there is nothing to compare or leak. Its proof is the check of keys, links and rules | Proposed |
 | 22 | 17 Dec 2026 | A decision is final: rejected data is generated again, not resubmitted | Allow resubmission | Keeps the audit trail simple | Decided |
+| 23 | 17 Dec 2026 | Python runs from an environment in the SARJAN folder on the build PC; the code stays in the repository | Copy the code there | One copy of the code; only the environment needs the allowed folder | Decided |
+| 24 | 17 Dec 2026 | Use SDMetrics for the utility score, although it installs `copulas`, which has the Business Source Licence | Write our own score | The target is stated as an SDMetrics score. The licence question now covers SDMetrics too, not only SDV | Open |

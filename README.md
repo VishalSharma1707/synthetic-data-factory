@@ -21,6 +21,9 @@ Health check: http://localhost:8080/health
 - AI service: `pip install -r requirements-dev.txt`, then `pytest` in `ai-service/`
 - Frontend: `npm ci`, then `npm test` in `frontend/`
 
+On the team's build PC, company policy only allows Python environments in `Desktop/SARJAN`. Create the environment there and run it from `ai-service/`:
+`& "$HOME/Desktop/SARJAN/venv/Scripts/python.exe" -m pytest`
+
 If the backend stops on Windows with "Unable to establish loopback connection", add `-Djdk.net.unixdomain.tmpdir=C:/Users/<you>` to the `java` command.
 
 On a server, the site and Keycloak must both use HTTPS: browsers block the sign-in library on plain HTTP except on localhost.
