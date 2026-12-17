@@ -47,7 +47,10 @@
         "./mvnw package"
       ],
       "options": {
-        "cwd": "${workspaceFolder}/backend"
+        "cwd": "${workspaceFolder}/backend",
+        "env": {
+          "JAVA_HOME": "C:/Program Files/Eclipse Adoptium/jdk-25.0.5.10002-hotspot"
+        }
       },
       "problemMatcher": []
     }
