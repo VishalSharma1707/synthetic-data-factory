@@ -58,12 +58,13 @@ def _table(name: str, records: Records, rng: np.random.Generator) -> dict:
     training, holdout = space.place(records.rows["training"]), space.place(records.rows["holdout"])
     made = space.place(_some(rng, synthetic, MAX_SYNTHETIC))
     few = min(len(training), len(holdout), MAX_ATTACKED)
-    known, unknown = _some(rng, training, few), _some(rng, holdout, few)
-    to_made = [_nearest(made, rows) for rows in (known, unknown)]
-    attack = roc_auc_score(np.repeat([1, 0], few), -np.concatenate(to_made))
+    unknown = _some(rng, holdout, few)
+    attacked = [_some(rng, training, MAX_ATTACKED), _some(rng, holdout, MAX_ATTACKED)]
+    attack = roc_auc_score(np.repeat([1, 0], [len(a) for a in attacked]), -np.concatenate([_nearest(made, a) for a in attacked]))
 
     probe = _some(rng, made, MAX_ATTACKED)
-    near, far = _nearest(known, probe), _nearest(unknown, probe)
+    # Equal numbers on both sides, or the larger side would always be closer
+    near, far = _nearest(_some(rng, training, few), probe), _nearest(unknown, probe)
     closer = np.mean(near < far) + np.mean(near == far) / 2
     distance, usual = _nearest(training, probe), _nearest(training, unknown)
     return result | {

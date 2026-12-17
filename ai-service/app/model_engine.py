@@ -1,7 +1,7 @@
 """Learns linked tables from an approved sample and generates new ones like them (FR-002).
 
 Each column is predicted from the columns before it and from the parent row, using a decision tree whose
-leaves hold at least MIN_LEAF source rows. A new value is drawn from the leaf a new row lands in. Keys are
+leaves hold 20 to 80 source rows or more. A new value is drawn from the leaf a new row lands in. Keys are
 new, personal columns come from providers, and rows that repeat an identifiable source row are redrawn.
 """
 from dataclasses import dataclass
@@ -18,10 +18,15 @@ from app.rules_engine import RuleError, Rows, make_keys, parents_first
 from app.sample import Frames, key_of, links_of, split, table_rng
 
 MIN_ROWS = 100
-MIN_LEAF = 20
-SPREAD = RARE
 MAX_REDRAWS = 40
 NO_PARENT = -1
+
+
+def leaf_size(rows: int) -> int:
+    """How many source rows must share a leaf. Large leaves hide people better, but a small sample needs small
+    ones to show any pattern. Measured on five datasets: below this, an attacker starts to recognise source rows
+    once far more rows are generated than the source has."""
+    return min(80, max(20, rows // 10))
 
 
 class Draw:
@@ -30,10 +35,13 @@ class Draw:
     def __init__(self, known: np.ndarray, target: np.ndarray, discrete: bool):
         self.discrete = discrete
         self.tree = None
+        leaf = leaf_size(len(target))
+        # New numbers come from a range that covers this many source rows
+        self.spread = max(RARE, min(10, leaf // 4))
         leaves = np.zeros(len(target), dtype=int)
-        if known.shape[1] and len(target) >= 2 * MIN_LEAF:
+        if known.shape[1] and len(target) >= 2 * leaf:
             model = DecisionTreeClassifier if discrete else DecisionTreeRegressor
-            self.tree = model(min_samples_leaf=MIN_LEAF, random_state=0).fit(known, target)
+            self.tree = model(min_samples_leaf=leaf, random_state=0).fit(known, target)
             leaves = self.tree.apply(known)
         order = np.lexsort((target, leaves))
         self.leaves, self.values = leaves[order], target[order]
@@ -45,12 +53,13 @@ class Draw:
         spot = rng.random(len(known))
         if self.discrete:
             return self.values[start + (spot * size).astype(int)]
-        # Anywhere in a range that covers SPREAD source rows. Between direct neighbours a new number would
-        # sit so close to a real one that people in the source could be told apart from people who are not.
+        # Not between direct neighbours: a new number would then sit so close to a real one that people in the
+        # source could be told apart from people who are not.
         place = spot * (size - 1)
-        low = (place // SPREAD).astype(int) * SPREAD
-        high = np.minimum(low + SPREAD, size - 1)
-        low = np.maximum(np.where(high - low < SPREAD, high - SPREAD, low), 0)
+        spread = self.spread
+        low = (place // spread).astype(int) * spread
+        high = np.minimum(low + spread, size - 1)
+        low = np.maximum(np.where(high - low < spread, high - spread, low), 0)
         below, above = self.values[start + low], self.values[start + high]
         return below + (place - low) / np.maximum(high - low, 1) * (above - below)
 
