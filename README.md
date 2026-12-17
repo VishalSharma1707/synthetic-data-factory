@@ -13,6 +13,8 @@
 2. Your browser opens http://localhost:8080. Choose `requester`, `owner` or `privacy`. There is no password: sign-in is a stand-in.
 3. Press Ctrl+C in the window to stop.
 
+In VS Code: open this folder and press Ctrl+Shift+B.
+
 Try it with the made-up files in `dev/sample-data/`. Practice data is kept in `data/dev/`; delete that folder to start again. First time only: build the backend and frontend (see Run tests), then run `npm install` in `dev/`.
 
 ## Run everything with Docker
@@ -24,7 +26,7 @@ Needs Docker with Compose.
 Health check: http://localhost:8080/health
 
 ## Run tests
-- Backend: `./mvnw test` in `backend/`
+- Backend: `./mvnw test` in `backend/`. On the team's build PC use Git Bash: `mvnw.cmd` does not work there
 - AI service: `pip install -r requirements-dev.txt`, then `pytest` in `ai-service/`
 - Frontend: `npm ci`, then `npm test` in `frontend/`
 

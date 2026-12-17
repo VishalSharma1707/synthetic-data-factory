@@ -27,7 +27,7 @@ const stop = (message) => {
 // --- What must exist first
 const jarFolder = path.join(ROOT, 'backend', 'target');
 const jar = fs.existsSync(jarFolder) && fs.readdirSync(jarFolder).find((f) => f.endsWith('.jar'));
-if (!jar) stop('The backend is not built. In the backend folder, run:  .\\mvnw.cmd package');
+if (!jar) stop('The backend is not built. In Git Bash, in the backend folder, run:  ./mvnw package');
 const site = path.join(ROOT, 'frontend', 'dist', 'frontend', 'browser');
 if (!fs.existsSync(path.join(site, 'index.html')))
   stop('The website is not built. In the frontend folder, run:  npm.cmd ci  and then  npm.cmd run build');

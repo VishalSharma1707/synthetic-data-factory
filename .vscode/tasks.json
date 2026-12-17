@@ -6,28 +6,49 @@
       "detail": "Starts everything and opens http://localhost:8080. Press Ctrl+C in the terminal to stop.",
       "type": "process",
       "command": "node",
-      "args": ["dev/run.mjs"],
-      "options": { "cwd": "${workspaceFolder}" },
+      "args": [
+        "dev/run.mjs"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
       "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "focus": true },
-      "group": { "kind": "build", "isDefault": true }
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
     },
     {
       "label": "Build the website",
       "detail": "Run this after changing anything in frontend/",
       "type": "process",
       "command": "npm.cmd",
-      "args": ["run", "build"],
-      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "args": [
+        "run",
+        "build"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/frontend"
+      },
       "problemMatcher": []
     },
     {
       "label": "Build the backend",
-      "detail": "Run this after changing anything in backend/",
-      "type": "shell",
-      "command": ".\\mvnw.cmd",
-      "args": ["package"],
-      "options": { "cwd": "${workspaceFolder}/backend" },
+      "detail": "Run this after changing anything in backend/. Uses Git Bash because PowerShell is restricted on this PC.",
+      "type": "process",
+      "command": "C:/Program Files/Git/bin/bash.exe",
+      "args": [
+        "-lc",
+        "./mvnw package"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/backend"
+      },
       "problemMatcher": []
     }
   ]
