@@ -10,7 +10,7 @@
 
 ## Run on one PC without Docker (practice only)
 1. `node dev/run.mjs`
-2. Open http://localhost:8080 and choose `requester`, `owner` or `privacy`. There is no password: sign-in is a stand-in.
+2. Your browser opens http://localhost:8080. Choose `requester`, `owner` or `privacy`. There is no password: sign-in is a stand-in.
 3. Press Ctrl+C in the window to stop.
 
 Try it with the made-up files in `dev/sample-data/`. Practice data is kept in `data/dev/`; delete that folder to start again. First time only: build the backend and frontend (see Run tests), then run `npm install` in `dev/`.

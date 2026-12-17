@@ -188,7 +188,9 @@ console.log('Starting. This takes about 15 seconds...');
 const ready = async (url) => (await fetch(url).catch(() => null))?.ok;
 for (let tries = 0; tries < 60; tries++) {
   if ((await ready(`http://${HOST}:${PORTS.api}/actuator/health`)) && (await ready(`http://${HOST}:${PORTS.ai}/health`))) {
-    console.log(`\nReady. Open  http://localhost:${PORTS.web}  in your browser.\nKeep this window open. Press Ctrl+C here to stop the app.`);
+    const address = `http://localhost:${PORTS.web}`;
+    if (!process.argv.includes('--no-browser')) spawn('explorer.exe', [address], { stdio: 'ignore' }).on('error', () => {});
+    console.log(`\nReady. Your browser should open now. If not, go to  ${address}\nKeep this window open. Press Ctrl+C here to stop the app.`);
     break;
   }
   await new Promise((resolve) => setTimeout(resolve, 1000));
