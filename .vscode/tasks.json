@@ -1,0 +1,34 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run the app",
+      "detail": "Starts everything and opens http://localhost:8080. Press Ctrl+C in the terminal to stop.",
+      "type": "process",
+      "command": "node",
+      "args": ["dev/run.mjs"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": true },
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "Build the website",
+      "detail": "Run this after changing anything in frontend/",
+      "type": "process",
+      "command": "npm.cmd",
+      "args": ["run", "build"],
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build the backend",
+      "detail": "Run this after changing anything in backend/",
+      "type": "shell",
+      "command": ".\\mvnw.cmd",
+      "args": ["package"],
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    }
+  ]
+}
