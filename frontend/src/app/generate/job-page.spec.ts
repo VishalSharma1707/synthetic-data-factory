@@ -34,8 +34,15 @@ describe('JobPage', () => {
 
   it('shows the checks and loads the preview when it succeeded', async () => {
     const checks = { rows: 2, keys: 1, links: 0, rules: 3, problems: [] };
-    const { http, text } = await show({ status: 'SUCCEEDED', error: null, datasetId: '9', checks });
+    const { http, text } = await show({
+      mode: 'MODEL',
+      status: 'SUCCEEDED',
+      error: null,
+      datasetId: '9',
+      checks,
+    });
     expect(text()).toContain('3 of 3');
+    expect(text()).toContain('Learned from sample data, seed 7');
     http.expectOne('/api/v1/jobs/1/preview');
   });
 });

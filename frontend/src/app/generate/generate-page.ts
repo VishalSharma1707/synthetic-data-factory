@@ -8,6 +8,8 @@ import { errorMessage, Source, SourceDetail } from '../sources/sources.api';
 import { isActive, Job, JobsApi, totalRows } from './jobs.api';
 import { pollWhile } from './poll';
 
+const MAX_ROWS = 500_000;
+
 @Component({
   selector: 'app-generate-page',
   imports: [DatePipe, DecimalPipe, FormsModule, RouterLink],
@@ -16,36 +18,48 @@ import { pollWhile } from './poll';
 
     @if (canRequest) {
       <form class="card" (ngSubmit)="submit()">
-        <h2>Generate from rules</h2>
+        <h2>Generate data</h2>
         @if (usable().length) {
           <label>
-            Approved schema
+            Approved source
             <select name="source" [(ngModel)]="sourceId">
-              <option value="">Choose a schema</option>
+              <option value="">Choose a source</option>
               @for (source of usable(); track source.id) {
-                <option [value]="source.id">{{ source.name }}</option>
+                <option [value]="source.id">
+                  {{ source.name }} ({{ source.kind === 'SAMPLE' ? 'sample data' : 'schema only' }})
+                </option>
               }
             </select>
           </label>
+          @if (chosen(); as source) {
+            <p class="muted">
+              @if (source.kind === 'SAMPLE') {
+                The engine learns patterns from the sample and makes new rows, with personal columns
+                filled with made-up values.
+              } @else {
+                Rows are made from the rules alone.
+              }
+            </p>
+          }
           @if (detail.error()) {
             <p class="error" role="alert">
-              Could not load this schema.
+              Could not load this source.
               <button type="button" (click)="detail.reload()">Try again</button>
             </p>
           }
           @if (tables().length) {
             <fieldset>
               <legend>Rows per table</legend>
-              @for (table of tables(); track table) {
+              @for (table of tables(); track table.name) {
                 <label>
-                  {{ table }}
+                  {{ table.name }}
                   <input
                     type="number"
                     min="1"
-                    max="500000"
-                    [name]="'rows-' + table"
-                    [ngModel]="counts()[table]"
-                    (ngModelChange)="setCount(table, $event)"
+                    [max]="maxRows"
+                    [name]="'rows-' + table.name"
+                    [ngModel]="counts()[table.name]"
+                    (ngModelChange)="setCount(table.name, $event)"
                   />
                 </label>
               }
@@ -61,7 +75,7 @@ import { pollWhile } from './poll';
           <button class="primary" [disabled]="busy() || !tables().length">Generate data</button>
         } @else if (sources.hasValue()) {
           <p class="muted">
-            There is no approved schema yet. Register a schema under
+            There is no approved source yet. Register one under
             <a routerLink="/sources">Sources</a>, then ask a Data Owner to approve it.
           </p>
         }
@@ -79,6 +93,7 @@ import { pollWhile } from './poll';
             <thead>
               <tr>
                 <th>Source</th>
+                <th>Made from</th>
                 <th>Rows</th>
                 <th>Status</th>
                 <th>Requested by</th>
@@ -91,6 +106,7 @@ import { pollWhile } from './poll';
                   <td>
                     <a [routerLink]="['/generate', job.id]">{{ job.sourceName }}</a>
                   </td>
+                  <td>{{ job.mode === 'MODEL' ? 'Sample' : 'Rules' }}</td>
                   <td>{{ totalRows(job) | number }}</td>
                   <td>
                     <span class="badge" [class]="job.status.toLowerCase()">{{
@@ -115,23 +131,23 @@ export class GeneratePage {
   private readonly router = inject(Router);
 
   protected readonly totalRows = totalRows;
+  protected readonly maxRows = MAX_ROWS;
   protected readonly canRequest = inject(AuthService).has('DATA_REQUESTER');
   protected readonly sources = httpResource<Source[]>(() => '/api/v1/sources');
   protected readonly jobs = httpResource<Job[]>(() => '/api/v1/jobs');
   protected readonly usable = computed(() =>
-    this.sources.hasValue()
-      ? this.sources.value().filter((s) => s.status === 'APPROVED' && s.kind === 'SCHEMA_ONLY')
-      : [],
+    this.sources.hasValue() ? this.sources.value().filter((s) => s.status === 'APPROVED') : [],
   );
   protected readonly sourceId = signal('');
+  protected readonly chosen = computed(() => this.usable().find((s) => s.id === this.sourceId()));
   protected readonly detail = httpResource<SourceDetail>(() =>
     this.sourceId() ? `/api/v1/sources/${this.sourceId()}` : undefined,
   );
   protected readonly tables = computed(() =>
-    this.detail.hasValue() ? this.detail.value().schema.tables.map((t) => t.name) : [],
+    this.detail.hasValue() ? this.detail.value().schema.tables : [],
   );
   protected readonly counts = linkedSignal<Record<string, number | null>>(() =>
-    Object.fromEntries(this.tables().map((table) => [table, 1000])),
+    Object.fromEntries(this.tables().map((t) => [t.name, Math.min(t.rowCount || 1000, MAX_ROWS)])),
   );
   protected readonly seed = signal<number | null>(null);
   protected readonly error = signal('');
@@ -150,8 +166,8 @@ export class GeneratePage {
 
   protected async submit(): Promise<void> {
     this.error.set('');
-    const empty = this.tables().find((table) => !this.counts()[table]);
-    if (empty) return this.error.set(`Enter the number of rows for ${empty}.`);
+    const empty = this.tables().find((table) => !this.counts()[table.name]);
+    if (empty) return this.error.set(`Enter the number of rows for ${empty.name}.`);
     this.busy.set(true);
     try {
       const job = await this.api.request(

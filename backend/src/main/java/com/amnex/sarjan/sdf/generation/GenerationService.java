@@ -53,9 +53,10 @@ class GenerationService {
 
     @Transactional
     public Job request(UUID sourceId, Map<String, Integer> rowCounts, long seed, String user) {
-        checkRowCounts(sources.schemaForRules(sourceId), rowCounts);
-        var id = jobs.insert(sourceId, "RULES", rowCounts, seed, user);
-        audit.record(user, "GENERATION_REQUESTED", "generation_job", id, Map.of("source", sourceId, "rowCounts", rowCounts, "seed", seed));
+        var source = sources.get(sourceId);
+        checkRowCounts(source.schema(), rowCounts);
+        var id = jobs.insert(sourceId, source.mode(), rowCounts, seed, user);
+        audit.record(user, "GENERATION_REQUESTED", "generation_job", id, Map.of("source", sourceId, "mode", source.mode(), "rowCounts", rowCounts, "seed", seed));
         return get(id);
     }
 

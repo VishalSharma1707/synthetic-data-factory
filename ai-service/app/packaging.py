@@ -1,6 +1,7 @@
-"""Packs generated tables as one CSV per table inside a zip file."""
+"""Reads and writes the zip files exchanged with the Java API: one CSV per table."""
 import csv
 import io
+import json
 import zipfile
 
 
@@ -13,3 +14,10 @@ def to_zip(schema: dict, rows: dict[str, list[list[str]]]) -> bytes:
                 writer.writerow([c["name"] for c in table["columns"]])
                 writer.writerows(rows[table["name"]])
     return buffer.getvalue()
+
+
+def from_zip(content: bytes) -> tuple[dict, dict[str, bytes]]:
+    """Return request.json and the CSV of each table it names."""
+    with zipfile.ZipFile(io.BytesIO(content)) as archive:
+        request = json.loads(archive.read("request.json"))
+        return request, {t["name"]: archive.read(f"{t['name']}.csv") for t in request["schema"]["tables"]}

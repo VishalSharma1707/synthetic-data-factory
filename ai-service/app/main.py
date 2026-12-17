@@ -1,12 +1,16 @@
 """Internal AI service. Only the Java API calls it; it is not published outside the Docker network."""
 import os
 import secrets
+import zipfile
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from app.packaging import to_zip
+from app.model_engine import generate_from_sample
+from app.packaging import from_zip, to_zip
 from app.rules_engine import RuleError, generate
+from app.sample import read_sample
 
 
 def require_token(x_service_token: str = Header(default="")) -> None:
@@ -35,13 +39,34 @@ def health() -> dict[str, str]:
 @app.get("/v1/engines", dependencies=[Depends(require_token)])
 def engines() -> dict[str, list[str]]:
     """Generation engines available in this build."""
-    return {"engines": ["RULES"]}
+    return {"engines": ["RULES", "MODEL"]}
 
 
 @app.post("/v1/generate/rules", dependencies=[Depends(require_token)])
 def generate_from_rules(request: GenerateRequest) -> Response:
     try:
         rows = generate(request.data_schema, request.row_counts, request.seed)
+    except RuleError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return Response(to_zip(request.data_schema, rows), media_type="application/zip")
+
+
+@app.post("/v1/generate/model", dependencies=[Depends(require_token)])
+async def generate_from_model(upload: Request) -> Response:
+    """The zip holds request.json (the same fields as for rules) and the sample, one CSV per table."""
+    # Learning takes seconds, so it runs in a thread and health checks keep answering
+    return await run_in_threadpool(_learn_and_generate, await upload.body())
+
+
+def _learn_and_generate(content: bytes) -> Response:
+    try:
+        body, files = from_zip(content)
+        request = GenerateRequest.model_validate(body)
+    except (zipfile.BadZipFile, KeyError, ValueError) as error:
+        raise HTTPException(status_code=400, detail="Expected a zip with request.json and one CSV per table") from error
+    try:
+        sample = read_sample(request.data_schema, files)
+        rows = generate_from_sample(request.data_schema, sample, request.row_counts, request.seed)
     except RuleError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return Response(to_zip(request.data_schema, rows), media_type="application/zip")

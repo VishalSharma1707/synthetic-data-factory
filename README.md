@@ -21,8 +21,10 @@ Health check: http://localhost:8080/health
 - AI service: `pip install -r requirements-dev.txt`, then `pytest` in `ai-service/`
 - Frontend: `npm ci`, then `npm test` in `frontend/`
 
-On the team's build PC, company policy only allows Python environments in `Desktop/SARJAN`. Create the environment there and run it from `ai-service/`:
+On the team's build PC, company policy only allows Python to start from `Desktop/SARJAN`. Copy `ai-service/` there, then run from the copy:
 `& "$HOME/Desktop/SARJAN/venv/Scripts/python.exe" -m pytest`
+
+To turn the updates and decision log into PDFs, run `tools/docs_to_pdf.py` from this folder. The PDFs go to `docs/pdf/`.
 
 If the backend stops on Windows with "Unable to establish loopback connection", add `-Djdk.net.unixdomain.tmpdir=C:/Users/<you>` to the `java` command.
 

@@ -3,6 +3,7 @@ package com.amnex.sarjan.sdf.generation;
 import com.amnex.sarjan.sdf.generation.AiClient.AiException;
 import com.amnex.sarjan.sdf.generation.GenerationRepository.Job;
 import com.amnex.sarjan.sdf.source.ApprovedSources;
+import com.amnex.sarjan.sdf.source.ApprovedSources.ApprovedSource;
 import com.amnex.sarjan.sdf.source.OutputCheck;
 import com.amnex.sarjan.sdf.storage.FileStorage;
 import org.slf4j.Logger;
@@ -14,7 +15,10 @@ import org.springframework.stereotype.Component;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Runs queued jobs one at a time, outside any web request. A dataset exists only if every check passed. */
 @Component
@@ -62,13 +66,19 @@ class JobWorker {
     }
 
     private void generate(Job job) throws IOException {
-        var schema = sources.schemaForRules(job.sourceId());
-        var zip = ai.generateFromRules(new AiClient.GenerateRequest(schema, job.rowCounts(), job.seed()));
+        var source = sources.get(job.sourceId());
+        var schema = source.schema();
+        var request = new AiClient.GenerateRequest(schema, job.rowCounts(), job.seed());
+        var zip = job.mode().equals("MODEL") ? ai.generateFromSample(request, sampleFiles(source)) : ai.generateFromRules(request);
         var key = GenerationService.storageKey(job.id());
         files.save(key, new ByteArrayInputStream(zip));
         var checks = OutputCheck.check(files.path(key), schema, job.rowCounts());
         if (checks.problems().isEmpty()) service.succeed(job, checks);
         else discard(job, "The generated data broke its own rules, so it was discarded. " + String.join(". ", checks.problems()));
+    }
+
+    private Map<String, Path> sampleFiles(ApprovedSource source) {
+        return source.sampleFiles().entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> files.path(e.getValue())));
     }
 
     private void discard(Job job, String error) {

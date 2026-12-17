@@ -29,7 +29,7 @@ def generate(schema: dict, row_counts: dict[str, int], seed: int) -> dict[str, R
 
     keys: dict[str, list[str]] = {}
     result: dict[str, Rows] = {}
-    for name in _parents_first(tables, links):
+    for name in parents_first(tables, links):
         # Seeded per table, so changing one table's size does not reshuffle unrelated tables.
         rng = Random(f"{seed}:{name}")
         count = row_counts[name]
@@ -37,7 +37,7 @@ def generate(schema: dict, row_counts: dict[str, int], seed: int) -> dict[str, R
         key = next((c for c in columns if c.get("primaryKey")), None)
         if key:
             parent = links.get((name, key["name"]))
-            keys[name] = _keys(rng, name, key, count, keys[parent] if parent else None)
+            keys[name] = make_keys(rng, name, key, count, keys[parent] if parent else None)
         places = rng.choices(PLACES, k=count)
         data = []
         for column in columns:
@@ -53,7 +53,7 @@ def generate(schema: dict, row_counts: dict[str, int], seed: int) -> dict[str, R
     return result
 
 
-def _parents_first(tables: dict, links: dict) -> list[str]:
+def parents_first(tables: dict, links: dict) -> list[str]:
     waiting = {name: {p for (child, _), p in links.items() if child == name and p != name} for name in tables}
     order: list[str] = []
     while waiting:
@@ -70,7 +70,7 @@ def _rules(column: dict) -> dict:
     return column.get("rules") or {}
 
 
-def _keys(rng: Random, table: str, column: dict, count: int, parent_keys: list[str] | None) -> list[str]:
+def make_keys(rng: Random, table: str, column: dict, count: int, parent_keys: list[str] | None) -> list[str]:
     label = f"{table}.{column['name']}"
     if parent_keys is not None:
         return _sample(rng, label, parent_keys, count)

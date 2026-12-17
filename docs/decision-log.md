@@ -12,7 +12,7 @@
 | 8 | 17 Dec 2026 | Queue jobs in PostgreSQL first | Kafka | One fewer system to run in a three-day sprint | Proposed |
 | 9 | 17 Dec 2026 | Demo schema `household -> beneficiary -> payment`, derived from Adult census | Other public data | Public data; must be described as a constructed stand-in | Proposed |
 | 10 | 17 Dec 2026 | Membership inference passes at AUC 0.60 or lower | Wait for an official number | 0.50 is random guessing; the brief gives no number | Proposed |
-| 11 | - | Generation library | SDV, Synthcity, ydata-synthetic | Waiting for the SDV licence answer | Open |
+| 11 | - | Generation library | SDV, Synthcity, ydata-synthetic | Waiting for the SDV licence answer | Decided: see 25 |
 | 12 | 17 Dec 2026 | A link needs a matching column name and every value present in the parent | Match on values only | Values alone would link unrelated columns that both hold small numbers | Decided |
 | 13 | 17 Dec 2026 | Keys and links a user claims are re-checked against the full uploaded files | Trust the user's edit | 100% referential integrity needs a correct starting point | Decided |
 | 14 | 17 Dec 2026 | Single-column primary keys only | Composite keys | Covers the demo schema; composite keys add a lot of work | Decided |
@@ -24,5 +24,9 @@
 | 20 | 17 Dec 2026 | Model-based data cannot be released until its utility and privacy reports exist and pass | Let the Privacy Officer override | A clear rule is easier to defend than a judgement call | Decided |
 | 21 | 17 Dec 2026 | Rules-only data needs no utility or privacy report | Require both for everything | It never saw source data, so there is nothing to compare or leak. Its proof is the check of keys, links and rules | Proposed |
 | 22 | 17 Dec 2026 | A decision is final: rejected data is generated again, not resubmitted | Allow resubmission | Keeps the audit trail simple | Decided |
-| 23 | 17 Dec 2026 | Python runs from an environment in the SARJAN folder on the build PC; the code stays in the repository | Copy the code there | One copy of the code; only the environment needs the allowed folder | Decided |
+| 23 | 17 Dec 2026 | On the build PC, Python files are copied to the SARJAN folder and run there; the repository stays the master copy | Run them from the repository | Company policy only allows Python files to start from SARJAN | Decided |
 | 24 | 17 Dec 2026 | Use SDMetrics for the utility score, although it installs `copulas`, which has the Business Source Licence | Write our own score | The target is stated as an SDMetrics score. The licence question now covers SDMetrics too, not only SDV | Open |
+| 25 | 17 Dec 2026 | Our own generation engine, built with scikit-learn decision trees | SDV, Synthcity, ydata-synthetic | Open licence (BSD), and no waiting for the SDV licence answer. Settles 11 | Decided |
+| 26 | 17 Dec 2026 | Hold back 20% of the sample and never learn from it | Learn from the whole sample | The privacy report needs people the engine has not seen | Decided |
+| 27 | 17 Dec 2026 | A category or text value, or a whole-row combination of values, seen in fewer than 5 source rows is never repeated. Common combinations may repeat | Remove every row that matches a source row | Common combinations identify nobody, and removing them would distort the data. This defines what "0 exact copies" means, so the team should agree. A single number or date may still match by chance | Proposed |
+| 28 | 17 Dec 2026 | At least 100 training rows per table (about 125 uploaded) | Accept any size | Too few rows cannot be learned from safely | Decided |

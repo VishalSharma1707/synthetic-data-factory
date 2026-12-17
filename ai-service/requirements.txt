@@ -1,2 +1,5 @@
 fastapi==0.168.1
 uvicorn==0.*
+numpy==2.5.5
+pandas==2.3.3
+scikit-learn==1.10.0

@@ -24,8 +24,9 @@ import { pollWhile } from './poll';
         }}</span>
       </h1>
       <p class="muted">
-        Requested by {{ j.requestedBy }} on {{ j.requestedAt | date: 'd MMM y, HH:mm' }}. Generated
-        from rules, seed {{ j.seed }}.
+        Requested by {{ j.requestedBy }} on {{ j.requestedAt | date: 'd MMM y, HH:mm' }}.
+        {{ j.mode === 'MODEL' ? 'Learned from sample data' : 'Generated from rules' }}, seed
+        {{ j.seed }}.
         @if (seconds() !== null) {
           Took {{ seconds() | number: '1.0-1' }} seconds.
         }
