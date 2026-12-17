@@ -20,6 +20,7 @@ class DatasetRepository {
 
     enum Status { DRAFT, SUBMITTED, PUBLISHED, REJECTED }
 
+    /** @param metrics the headline numbers with a dataset; everything from {@link #reports} */
     record Report(String kind, boolean passed, Map<String, Object> metrics) {}
 
     record Dataset(UUID id, UUID jobId, String name, String description, Status status, String sourceName, String mode,
@@ -28,7 +29,7 @@ class DatasetRepository {
 
     private static final String SELECT = """
             SELECT d.*, j.mode, j.row_counts, s.name AS source_name,
-                   (SELECT coalesce(jsonb_agg(jsonb_build_object('kind', r.kind, 'passed', r.passed, 'metrics', r.metrics)
+                   (SELECT coalesce(jsonb_agg(jsonb_build_object('kind', r.kind, 'passed', r.passed, 'metrics', coalesce(r.metrics->'summary', '{}'))
                            ORDER BY r.kind DESC), '[]') FROM evaluation_report r WHERE r.dataset_id = d.id) AS reports
             FROM dataset d JOIN generation_job j ON j.id = d.job_id JOIN source s ON s.id = j.source_id""";
 
@@ -52,6 +53,12 @@ class DatasetRepository {
     /** Locks the row so two decisions cannot overlap. */
     Optional<Dataset> findForUpdate(UUID id) {
         return db.sql(SELECT + " WHERE d.id = :id FOR UPDATE OF d").param("id", id).query(this::dataset).optional();
+    }
+
+    List<Report> reports(UUID id) {
+        return db.sql("SELECT kind, passed, metrics FROM evaluation_report WHERE dataset_id = :id ORDER BY kind DESC").param("id", id)
+                .query((rs, n) -> new Report(rs.getString(1), rs.getBoolean(2),
+                        json.readValue(rs.getString(3), new TypeReference<Map<String, Object>>() {}))).list();
     }
 
     String storageKey(UUID id) {

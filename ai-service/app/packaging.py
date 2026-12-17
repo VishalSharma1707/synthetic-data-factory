@@ -20,4 +20,14 @@ def from_zip(content: bytes) -> tuple[dict, dict[str, bytes]]:
     """Return request.json and the CSV of each table it names."""
     with zipfile.ZipFile(io.BytesIO(content)) as archive:
         request = json.loads(archive.read("request.json"))
-        return request, {t["name"]: archive.read(f"{t['name']}.csv") for t in request["schema"]["tables"]}
+        return request, _tables(archive, request["schema"])
+
+
+def synthetic_from_zip(content: bytes, schema: dict) -> dict[str, bytes]:
+    """Return the generated tables, which travel as they were stored: a zip inside the zip."""
+    with zipfile.ZipFile(io.BytesIO(content)) as outer, zipfile.ZipFile(io.BytesIO(outer.read("synthetic.zip"))) as archive:
+        return _tables(archive, schema)
+
+
+def _tables(archive: zipfile.ZipFile, schema: dict) -> dict[str, bytes]:
+    return {t["name"]: archive.read(f"{t['name']}.csv") for t in schema["tables"]}

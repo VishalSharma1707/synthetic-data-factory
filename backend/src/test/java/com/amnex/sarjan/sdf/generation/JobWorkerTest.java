@@ -1,5 +1,7 @@
 package com.amnex.sarjan.sdf.generation;
 
+import com.amnex.sarjan.sdf.generation.AiClient.Evaluation;
+import com.amnex.sarjan.sdf.generation.AiClient.Report;
 import com.amnex.sarjan.sdf.generation.GenerationRepository.Job;
 import com.amnex.sarjan.sdf.generation.GenerationRepository.JobStatus;
 import com.amnex.sarjan.sdf.source.ApprovedSources;
@@ -58,19 +60,34 @@ class JobWorkerTest {
     /** What the generator returns, as it will be found in storage. */
     private void stored(String csv) throws IOException {
         Files.writeString(folder.resolve("made.csv"), csv);
-        Files.write(files.path(GenerationService.storageKey(ID)), AiClient.pack(new byte[0], Map.of("t", folder.resolve("made.csv"))));
+        Files.write(files.path(GenerationService.storageKey(ID)), AiClient.pack(new byte[0], Map.of("t.csv", folder.resolve("made.csv"))));
     }
 
     @Test
     void aSampleIsLearnedFromAndRulesAreNot() throws IOException {
         stored("id\n1\n2\n");
         given("MODEL", Map.of("t", "sources/x/t.csv"));
+        var evaluation = new Evaluation(new Report(true, Map.of()), new Report(false, Map.of()));
         when(ai.generateFromSample(any(), any())).thenReturn(new byte[0]);
+        when(ai.evaluate(any(), any(), any())).thenReturn(evaluation);
         worker.run(ID);
         var sample = Map.of("t", files.path("sources/x/t.csv"));
         verify(ai).generateFromSample(any(), eq(sample));
         verify(ai, never()).generateFromRules(any());
-        verify(service).succeed(any(), any());
+        var dataset = files.path(GenerationService.storageKey(ID));
+        verify(ai).evaluate(any(), eq(sample), eq(dataset));
+        verify(service).succeed(any(), any(), eq(evaluation));
+    }
+
+    @Test
+    void dataWithoutReportsIsNotKept() throws IOException {
+        stored("id\n1\n2\n");
+        given("MODEL", Map.of("t", "sources/x/t.csv"));
+        when(ai.generateFromSample(any(), any())).thenReturn(new byte[0]);
+        when(ai.evaluate(any(), any(), any())).thenThrow(new AiClient.AiException("down"));
+        worker.run(ID);
+        verify(files).deleteFolder(GenerationService.folder(ID));
+        verify(service).fail(any(), eq("down"));
     }
 
     @Test
@@ -81,7 +98,7 @@ class JobWorkerTest {
         worker.run(ID);
         verify(files).deleteFolder(GenerationService.folder(ID));
         verify(service).fail(any(), contains("cannot be a primary key"));
-        verify(service, never()).succeed(any(), any());
+        verify(service, never()).succeed(any(), any(), any());
     }
 
     @Test

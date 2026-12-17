@@ -1,6 +1,7 @@
 package com.amnex.sarjan.sdf.generation;
 
 import com.amnex.sarjan.sdf.audit.AuditLog;
+import com.amnex.sarjan.sdf.generation.AiClient.Evaluation;
 import com.amnex.sarjan.sdf.generation.GenerationRepository.Job;
 import com.amnex.sarjan.sdf.source.ApprovedSources;
 import com.amnex.sarjan.sdf.source.OutputCheck;
@@ -77,9 +78,14 @@ class GenerationService {
     }
 
     @Transactional
-    public void succeed(Job job, OutputCheck.Result checks) {
-        jobs.succeed(job, storageKey(job.id()), checks);
+    public void succeed(Job job, OutputCheck.Result checks, Evaluation evaluation) {
+        var dataset = jobs.succeed(job, storageKey(job.id()), checks);
         audit.record(job.requestedBy(), "DATASET_GENERATED", "generation_job", job.id(), Map.of("rows", checks.rows()));
+        if (evaluation == null) return;
+        jobs.addReport(dataset, "UTILITY", evaluation.utility());
+        jobs.addReport(dataset, "PRIVACY", evaluation.privacy());
+        audit.record(job.requestedBy(), "DATASET_EVALUATED", "dataset", dataset,
+                Map.of("utilityPassed", evaluation.utility().passed(), "privacyPassed", evaluation.privacy().passed()));
     }
 
     @Transactional

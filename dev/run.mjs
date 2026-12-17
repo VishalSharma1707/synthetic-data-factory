@@ -47,7 +47,8 @@ fs.rmSync(RUN, { recursive: true, force: true });
 fs.cpSync(path.join(jarFolder, jar), path.join(RUN, 'api.jar'));
 fs.cpSync(site, path.join(RUN, 'site'), { recursive: true });
 fs.writeFileSync(path.join(RUN, 'site', 'config.json'), JSON.stringify({ keycloakUrl: `http://localhost:${PORTS.signIn}` }));
-fs.cpSync(path.join(ROOT, 'ai-service', 'app'), path.join(SARJAN, 'ai-service', 'app'), { recursive: true });
+const ai = path.join(SARJAN, OFFSET ? `ai-service-${OFFSET}` : 'ai-service');
+fs.cpSync(path.join(ROOT, 'ai-service', 'app'), path.join(ai, 'app'), { recursive: true });
 
 // --- Database, kept between runs
 const schema = fs.readFileSync(path.join(ROOT, 'backend/src/main/resources/db/migration/V1__core_schema.sql'), 'utf8');
@@ -146,7 +147,7 @@ http
 // --- Python and Java
 const secret = crypto.randomUUID();
 const children = [
-  start('AI service', python, ['-m', 'uvicorn', 'app.main:app', '--host', HOST, '--port', String(PORTS.ai)], path.join(SARJAN, 'ai-service'), {
+  start('AI service', python, ['-m', 'uvicorn', 'app.main:app', '--host', HOST, '--port', String(PORTS.ai)], ai, {
     AI_SERVICE_TOKEN: secret,
     PYTHONDONTWRITEBYTECODE: '1',
   }),

@@ -69,12 +69,17 @@ class JobWorker {
         var source = sources.get(job.sourceId());
         var schema = source.schema();
         var request = new AiClient.GenerateRequest(schema, job.rowCounts(), job.seed());
-        var zip = job.mode().equals("MODEL") ? ai.generateFromSample(request, sampleFiles(source)) : ai.generateFromRules(request);
+        boolean learned = job.mode().equals("MODEL");
+        var zip = learned ? ai.generateFromSample(request, sampleFiles(source)) : ai.generateFromRules(request);
         var key = GenerationService.storageKey(job.id());
         files.save(key, new ByteArrayInputStream(zip));
         var checks = OutputCheck.check(files.path(key), schema, job.rowCounts());
-        if (checks.problems().isEmpty()) service.succeed(job, checks);
-        else discard(job, "The generated data broke its own rules, so it was discarded. " + String.join(". ", checks.problems()));
+        if (!checks.problems().isEmpty()) {
+            discard(job, "The generated data broke its own rules, so it was discarded. " + String.join(". ", checks.problems()));
+            return;
+        }
+        // Data that fails a report is kept, so people can see why; it just cannot be released.
+        service.succeed(job, checks, learned ? ai.evaluate(request, sampleFiles(source), files.path(key)) : null);
     }
 
     private Map<String, Path> sampleFiles(ApprovedSource source) {

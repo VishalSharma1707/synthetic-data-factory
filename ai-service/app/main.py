@@ -7,8 +7,9 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
+from app.evaluate import evaluate
 from app.model_engine import generate_from_sample
-from app.packaging import from_zip, to_zip
+from app.packaging import from_zip, synthetic_from_zip, to_zip
 from app.rules_engine import RuleError, generate
 from app.sample import read_sample
 
@@ -70,3 +71,20 @@ def _learn_and_generate(content: bytes) -> Response:
     except RuleError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return Response(to_zip(request.data_schema, rows), media_type="application/zip")
+
+
+@app.post("/v1/evaluate", dependencies=[Depends(require_token)])
+async def evaluate_dataset(upload: Request) -> dict:
+    """The same zip as for /v1/generate/model, with the generated data added as synthetic.zip."""
+    return await run_in_threadpool(_evaluate, await upload.body())
+
+
+def _evaluate(content: bytes) -> dict:
+    try:
+        body, files = from_zip(content)
+        request = GenerateRequest.model_validate(body)
+        made = synthetic_from_zip(content, request.data_schema)
+    except (zipfile.BadZipFile, KeyError, ValueError) as error:
+        raise HTTPException(status_code=400, detail="Expected a zip with request.json, the sample and synthetic.zip") from error
+    schema = request.data_schema
+    return evaluate(schema, read_sample(schema, files), read_sample(schema, made), request.seed)

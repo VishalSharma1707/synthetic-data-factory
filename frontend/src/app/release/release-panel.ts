@@ -2,14 +2,16 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
+import { PrivacySummary, score, UtilitySummary } from '../reports/reports.api';
 import { errorMessage } from '../sources/sources.api';
-import { DatasetDetail, DatasetsApi } from './datasets.api';
+import { DatasetDetail, DatasetsApi, Report } from './datasets.api';
 
 /** Release status of one dataset, with whatever the signed-in person may do next. */
 @Component({
   selector: 'app-release-panel',
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, RouterLink],
   template: `
     <section class="card">
       <h2>Release</h2>
@@ -54,8 +56,11 @@ import { DatasetDetail, DatasetsApi } from './datasets.api';
         @for (report of d.reports; track report.kind) {
           <p>
             {{ report.kind === 'UTILITY' ? 'Utility' : 'Privacy' }} report:
-            {{ report.passed ? 'passed' : 'did not pass' }}
+            {{ report.passed ? 'passed' : 'did not pass' }}. {{ headline(report) }}
           </p>
+        }
+        @if (d.reports.length) {
+          <p><a [routerLink]="['/reports', d.id]">See the full reports</a></p>
         }
         @if (d.status === 'DRAFT' || d.status === 'SUBMITTED') {
           @for (blocker of detail.value().blockers; track blocker) {
@@ -132,6 +137,27 @@ export class ReleasePanel {
   protected readonly note = signal('');
   protected readonly error = signal('');
   protected readonly busy = signal(false);
+
+  /** The main numbers against their limits. Leaves out whatever was not measured. */
+  protected headline({ kind, metrics }: Report): string {
+    const summary = metrics['summary'] ?? metrics;
+    const limit = (threshold: number | undefined, words: string) =>
+      threshold == null ? '' : ` (the limit is ${words} ${score(threshold)})`;
+    const parts: string[] = [];
+    if (kind === 'UTILITY') {
+      const { quality, threshold } = summary as Partial<UtilitySummary>;
+      if (quality != null) parts.push(`Quality ${score(quality)}${limit(threshold, 'at least')}.`);
+    } else {
+      const { identifiableCopies, attackAuc, threshold } = summary as Partial<PrivacySummary>;
+      if (identifiableCopies != null)
+        parts.push(
+          `Identifiable copies: ${identifiableCopies.toLocaleString('en')} (the limit is 0).`,
+        );
+      if (attackAuc != null)
+        parts.push(`Attack score ${score(attackAuc)}${limit(threshold, 'at most')}.`);
+    }
+    return parts.join(' ');
+  }
 
   protected submit(): Promise<void> {
     if (!this.name().trim() || !this.description().trim()) {

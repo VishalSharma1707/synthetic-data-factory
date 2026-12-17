@@ -37,6 +37,7 @@ class DatasetControllerTest {
         mvc.perform(post("/api/v1/datasets/{id}/decision", id).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"approve\":true}").with(user)).andExpect(status().is(decide));
         mvc.perform(get("/api/v1/datasets").with(user)).andExpect(status().is(view));
+        mvc.perform(get("/api/v1/datasets/{id}/reports", id).with(user)).andExpect(status().is(view));
         if (view == 403) mvc.perform(get("/api/v1/datasets/{id}/download", id).with(user)).andExpect(status().isForbidden());
     }
 }

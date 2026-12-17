@@ -19,6 +19,7 @@ from app.sample import Frames, key_of, links_of, split, table_rng
 
 MIN_ROWS = 100
 MIN_LEAF = 20
+SPREAD = RARE
 MAX_REDRAWS = 40
 NO_PARENT = -1
 
@@ -44,11 +45,14 @@ class Draw:
         spot = rng.random(len(known))
         if self.discrete:
             return self.values[start + (spot * size).astype(int)]
-        # Between two neighbouring source values, so a number is rarely one that was in the source
+        # Anywhere in a range that covers SPREAD source rows. Between direct neighbours a new number would
+        # sit so close to a real one that people in the source could be told apart from people who are not.
         place = spot * (size - 1)
-        low = place.astype(int)
-        below, above = self.values[start + low], self.values[start + np.minimum(low + 1, size - 1)]
-        return below + (place - low) * (above - below)
+        low = (place // SPREAD).astype(int) * SPREAD
+        high = np.minimum(low + SPREAD, size - 1)
+        low = np.maximum(np.where(high - low < SPREAD, high - SPREAD, low), 0)
+        below, above = self.values[start + low], self.values[start + high]
+        return below + (place - low) / np.maximum(high - low, 1) * (above - below)
 
 
 class ColumnModel:

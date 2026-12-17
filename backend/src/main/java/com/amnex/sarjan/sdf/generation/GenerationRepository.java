@@ -60,13 +60,19 @@ class GenerationRepository {
                 RETURNING id""").query(UUID.class).optional();
     }
 
-    void succeed(Job job, String storageKey, OutputCheck.Result checks) {
+    UUID succeed(Job job, String storageKey, OutputCheck.Result checks) {
         finish(job.id, JobStatus.SUCCEEDED, null);
-        db.sql("""
+        return db.sql("""
                 INSERT INTO dataset (job_id, name, storage_key, checks, created_by)
-                VALUES (:job, :name, :key, :checks::jsonb, :by)""")
+                VALUES (:job, :name, :key, :checks::jsonb, :by) RETURNING id""")
                 .param("job", job.id).param("name", job.sourceName).param("key", storageKey)
-                .param("checks", json.writeValueAsString(checks)).param("by", job.requestedBy).update();
+                .param("checks", json.writeValueAsString(checks)).param("by", job.requestedBy).query(UUID.class).single();
+    }
+
+    void addReport(UUID dataset, String kind, AiClient.Report report) {
+        db.sql("INSERT INTO evaluation_report (dataset_id, kind, passed, metrics) VALUES (:dataset, :kind, :passed, :metrics::jsonb)")
+                .param("dataset", dataset).param("kind", kind).param("passed", report.passed())
+                .param("metrics", json.writeValueAsString(report.metrics())).update();
     }
 
     void fail(UUID id, String error) {

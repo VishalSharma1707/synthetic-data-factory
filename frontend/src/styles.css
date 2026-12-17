@@ -2,6 +2,9 @@
   font-family: system-ui, sans-serif;
   color: #101535;
   background: #f6f7fb;
+  /* Chart colours for real and synthetic rows. */
+  --real: #257de0;
+  --synthetic: #f47230;
 }
 body {
   margin: 0;

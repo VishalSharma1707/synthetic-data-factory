@@ -2,6 +2,7 @@ package com.amnex.sarjan.sdf.release;
 
 import com.amnex.sarjan.sdf.audit.AuditLog;
 import com.amnex.sarjan.sdf.release.DatasetRepository.Dataset;
+import com.amnex.sarjan.sdf.release.DatasetRepository.Report;
 import com.amnex.sarjan.sdf.release.DatasetRepository.Status;
 import com.amnex.sarjan.sdf.storage.FileStorage;
 import org.springframework.http.HttpStatus;
@@ -41,6 +42,11 @@ class DatasetService {
     Detail get(UUID id) {
         var dataset = datasets.find(id).orElseThrow(DatasetService::notFound);
         return new Detail(dataset, ReleaseRules.blockers(dataset));
+    }
+
+    List<Report> reports(UUID id) {
+        if (datasets.find(id).isEmpty()) throw notFound();
+        return datasets.reports(id);
     }
 
     @Transactional

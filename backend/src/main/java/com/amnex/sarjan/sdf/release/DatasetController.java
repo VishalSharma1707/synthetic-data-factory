@@ -1,6 +1,7 @@
 package com.amnex.sarjan.sdf.release;
 
 import com.amnex.sarjan.sdf.release.DatasetRepository.Dataset;
+import com.amnex.sarjan.sdf.release.DatasetRepository.Report;
 import com.amnex.sarjan.sdf.release.DatasetRepository.Status;
 import com.amnex.sarjan.sdf.release.DatasetService.Detail;
 import jakarta.validation.Valid;
@@ -54,6 +55,12 @@ class DatasetController {
     @PreAuthorize(ANY_ROLE)
     Detail get(@PathVariable UUID id) {
         return service.get(id);
+    }
+
+    @GetMapping("/{id}/reports")
+    @PreAuthorize(ANY_ROLE)
+    List<Report> reports(@PathVariable UUID id) {
+        return service.reports(id);
     }
 
     @PostMapping("/{id}/submission")

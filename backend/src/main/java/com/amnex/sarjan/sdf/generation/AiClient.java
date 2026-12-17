@@ -16,6 +16,7 @@ import java.net.http.HttpClient;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -25,6 +26,12 @@ import java.util.zip.ZipOutputStream;
 class AiClient {
 
     record GenerateRequest(Schema schema, Map<String, Integer> rowCounts, long seed) {}
+
+    record Report(boolean passed, Map<String, Object> metrics) {}
+
+    record Evaluation(Report utility, Report privacy) {}
+
+    private static final MediaType ZIP = MediaType.parseMediaType("application/zip");
 
     /** The message is safe to show to the user. */
     static class AiException extends RuntimeException {
@@ -46,27 +53,40 @@ class AiClient {
 
     /** Both return a zip with one CSV per table. */
     byte[] generateFromRules(GenerateRequest request) {
-        return post("/v1/generate/rules", MediaType.APPLICATION_JSON, request);
+        return post("/v1/generate/rules", MediaType.APPLICATION_JSON, request, byte[].class);
     }
 
     byte[] generateFromSample(GenerateRequest request, Map<String, Path> sample) throws IOException {
-        return post("/v1/generate/model", MediaType.parseMediaType("application/zip"), pack(json.writeValueAsBytes(request), sample));
+        return post("/v1/generate/model", ZIP, pack(json.writeValueAsBytes(request), csvFiles(sample)), byte[].class);
     }
 
-    static byte[] pack(byte[] request, Map<String, Path> sample) throws IOException {
+    /** Compares generated data with the sample it was learned from. Must get the same seed as the generation. */
+    Evaluation evaluate(GenerateRequest request, Map<String, Path> sample, Path dataset) throws IOException {
+        var files = csvFiles(sample);
+        files.put("synthetic.zip", dataset);
+        return post("/v1/evaluate", ZIP, pack(json.writeValueAsBytes(request), files), Evaluation.class);
+    }
+
+    private static Map<String, Path> csvFiles(Map<String, Path> tables) {
+        var files = new HashMap<String, Path>();
+        tables.forEach((table, path) -> files.put(table + ".csv", path));
+        return files;
+    }
+
+    static byte[] pack(byte[] request, Map<String, Path> files) throws IOException {
         var content = new ByteArrayOutputStream();
         try (var zip = new ZipOutputStream(content)) {
             zip.putNextEntry(new ZipEntry("request.json"));
             zip.write(request);
-            for (var table : sample.entrySet()) {
-                zip.putNextEntry(new ZipEntry(table.getKey() + ".csv"));
-                Files.copy(table.getValue(), zip);
+            for (var file : files.entrySet()) {
+                zip.putNextEntry(new ZipEntry(file.getKey()));
+                Files.copy(file.getValue(), zip);
             }
         }
         return content.toByteArray();
     }
 
-    private byte[] post(String path, MediaType type, Object body) {
+    private <T> T post(String path, MediaType type, Object body, Class<T> answer) {
         try {
             return http.post().uri(path).contentType(type).body(body).retrieve()
                     .onStatus(status -> status.value() == 422, (req, response) -> {
@@ -76,7 +96,7 @@ class AiClient {
                     .onStatus(HttpStatusCode::isError, (req, response) -> {
                         throw new AiException("The generation service failed (status " + response.getStatusCode().value() + ")");
                     })
-                    .body(byte[].class);
+                    .body(answer);
         } catch (RestClientException e) {
             throw new AiException("The generation service could not be reached");
         }
