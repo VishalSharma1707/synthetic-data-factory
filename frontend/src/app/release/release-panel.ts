@@ -6,15 +6,24 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 import { PrivacySummary, score, UtilitySummary } from '../reports/reports.api';
 import { errorMessage } from '../sources/sources.api';
+import { Icon } from '../ui/icon';
+import { Loading } from '../ui/loading';
 import { DatasetDetail, DatasetsApi, Report } from './datasets.api';
 
 /** Release status of one dataset, with whatever the signed-in person may do next. */
 @Component({
   selector: 'app-release-panel',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, Icon, Loading, RouterLink],
   template: `
     <section class="card">
-      <h2>Release</h2>
+      <div class="card-head">
+        <h2>Release</h2>
+        @if (detail.hasValue()) {
+          <span class="badge" [class]="detail.value().dataset.status.toLowerCase()">{{
+            detail.value().dataset.status.toLowerCase()
+          }}</span>
+        }
+      </div>
       @if (detail.error()) {
         <p class="error" role="alert">Could not load the release status.</p>
       } @else if (detail.hasValue()) {
@@ -54,9 +63,12 @@ import { DatasetDetail, DatasetsApi, Report } from './datasets.api';
           </p>
         }
         @for (report of d.reports; track report.kind) {
-          <p>
-            {{ report.kind === 'UTILITY' ? 'Utility' : 'Privacy' }} report:
-            {{ report.passed ? 'passed' : 'did not pass' }}. {{ headline(report) }}
+          <p class="result" [class.bad]="!report.passed">
+            <app-icon [name]="report.passed ? 'tick' : 'clear'" [size]="20" />
+            <span>
+              {{ report.kind === 'UTILITY' ? 'Utility' : 'Privacy' }} report:
+              {{ report.passed ? 'passed' : 'did not pass' }}. {{ headline(report) }}
+            </span>
           </p>
         }
         @if (d.reports.length) {
@@ -69,7 +81,7 @@ import { DatasetDetail, DatasetsApi, Report } from './datasets.api';
         }
 
         @if (canSubmit()) {
-          <form (ngSubmit)="submit()">
+          <form class="act" (ngSubmit)="submit()">
             <label>Dataset name <input name="name" maxlength="100" [(ngModel)]="name" /></label>
             <label>
               What is it for?
@@ -79,32 +91,76 @@ import { DatasetDetail, DatasetsApi, Report } from './datasets.api';
           </form>
         }
         @if (canDecide()) {
-          <label>
-            Note (required to reject)
-            <input name="note" maxlength="1000" [(ngModel)]="note" />
-          </label>
-          <div class="actions">
-            <button
-              type="button"
-              class="primary"
-              [disabled]="busy() || detail.value().blockers.length > 0"
-              (click)="decide(true)"
-            >
-              Approve and publish
-            </button>
-            <button type="button" [disabled]="busy()" (click)="decide(false)">Reject</button>
+          <div class="act">
+            <label>
+              Note (required to reject)
+              <input name="note" maxlength="1000" [(ngModel)]="note" />
+            </label>
+            <div class="actions">
+              <button
+                type="button"
+                class="primary"
+                [disabled]="busy() || detail.value().blockers.length > 0"
+                (click)="decide(true)"
+              >
+                Approve and publish
+              </button>
+              <button type="button" class="danger" [disabled]="busy()" (click)="decide(false)">
+                Reject
+              </button>
+            </div>
           </div>
         }
         @if (d.status === 'PUBLISHED') {
           <button type="button" class="primary" [disabled]="busy()" (click)="download()">
-            {{ busy() ? 'Downloading…' : 'Download (zip of CSV files)' }}
+            <app-icon name="download" [size]="18" />{{
+              busy() ? 'Downloading…' : 'Download (zip of CSV files)'
+            }}
           </button>
         }
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
+      } @else {
+        <app-loading label="Loading the release status…" />
       }
     </section>
+  `,
+  styles: `
+    .card-head {
+      align-items: center;
+      margin-bottom: var(--s3);
+    }
+    .result {
+      display: flex;
+      gap: var(--s3);
+      align-items: flex-start;
+    }
+    .result app-icon {
+      padding: 3px;
+      border-radius: 50%;
+      background: var(--good-wash);
+      color: var(--good);
+    }
+    .result.bad app-icon {
+      background: var(--bad-wash);
+      color: var(--bad);
+    }
+    .act {
+      margin: var(--s4) 0;
+      padding-top: var(--s4);
+      border-top: 1px solid var(--line);
+    }
+    .act:last-child {
+      margin-bottom: 0;
+    }
+    .error {
+      margin-top: var(--s4);
+    }
+    app-loading {
+      padding: 0;
+      border: 0;
+    }
   `,
 })
 export class ReleasePanel {

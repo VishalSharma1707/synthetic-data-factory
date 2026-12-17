@@ -3,15 +3,27 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DatasetDetail } from '../release/datasets.api';
+import { Icon } from '../ui/icon';
+import { Loading } from '../ui/loading';
+import { LimitMeter } from './limit-meter';
 import { PairHeatmap } from './pair-heatmap';
 import { FullReport, PrivacyReport, score, UtilityReport } from './reports.api';
 import { ShareChart, ShareLegend } from './share-chart';
 
 @Component({
   selector: 'app-report-page',
-  imports: [DecimalPipe, PairHeatmap, RouterLink, ShareChart, ShareLegend],
+  imports: [
+    DecimalPipe,
+    Icon,
+    LimitMeter,
+    Loading,
+    PairHeatmap,
+    RouterLink,
+    ShareChart,
+    ShareLegend,
+  ],
   template: `
-    <p><a routerLink="/reports">All reports</a></p>
+    <p class="back"><a routerLink="/reports">All reports</a></p>
     <h1>{{ dataset()?.name ?? 'Reports' }}</h1>
     @if (dataset(); as d) {
       <p class="muted">
@@ -24,7 +36,8 @@ import { ShareChart, ShareLegend } from './share-chart';
       <p class="error" role="alert">Could not load the reports.</p>
     } @else if (reports.hasValue()) {
       @if (!reports.value().length) {
-        <div class="card">
+        <div class="card empty">
+          <app-icon name="reports" [size]="26" />
           <h2>No reports for this dataset</h2>
           <p>
             Reports are made for data learned from a sample. Data made from rules alone needs none,
@@ -32,94 +45,114 @@ import { ShareChart, ShareLegend } from './share-chart';
           </p>
         </div>
       } @else {
-        <section class="card">
-          <h2>Utility: how useful is it?</h2>
-          @if (utility(); as u) {
-            @let s = u.metrics.summary;
-            <p>
-              <span class="badge" [class]="u.passed ? 'approved' : 'rejected'">{{
-                u.passed ? '✓ Passed' : '✕ Did not pass'
-              }}</span>
-              Overall quality is {{ score(s.quality) }}. The limit is at least
-              {{ score(s.threshold) }}.
-            </p>
-            <dl class="facts">
-              <div>
-                <dt>Overall quality</dt>
-                <dd>{{ score(s.quality) }}</dd>
-              </div>
-              <div>
-                <dt>Single columns</dt>
-                <dd>{{ score(s.columnShapes) }}</dd>
-              </div>
-              <div>
-                <dt>Relations between columns</dt>
-                <dd>{{ score(s.columnPairs) }}</dd>
-              </div>
-              <div>
-                <dt>Links between tables</dt>
-                <dd>{{ score(s.links) }}</dd>
-              </div>
-              @if (s.familySizes != null) {
+        <div class="pair">
+          <section class="card">
+            <h2>Utility: how useful is it?</h2>
+            @if (utility(); as u) {
+              @let s = u.metrics.summary;
+              <p>
+                <span class="badge verdict" [class]="u.passed ? 'approved' : 'rejected'">{{
+                  u.passed ? '✓ Passed' : '✕ Did not pass'
+                }}</span>
+                Overall quality is {{ score(s.quality) }}. The limit is at least
+                {{ score(s.threshold) }}.
+              </p>
+              <app-limit-meter
+                name="Overall quality"
+                best="high"
+                [value]="s.quality"
+                [limit]="s.threshold"
+                [from]="0"
+                [to]="1"
+              />
+              <dl class="facts">
                 <div>
-                  <dt>Rows per linked parent</dt>
-                  <dd>{{ score(s.familySizes) }}</dd>
+                  <dt>Overall quality</dt>
+                  <dd>{{ score(s.quality) }}</dd>
                 </div>
-              }
-            </dl>
-            <p class="muted">
-              Scores run from 0 to 1. 1.000 means the same pattern as the real data.
-            </p>
-          } @else {
-            <p>There is no utility report for this dataset.</p>
-          }
-        </section>
+                <div>
+                  <dt>Single columns</dt>
+                  <dd>{{ score(s.columnShapes) }}</dd>
+                </div>
+                <div>
+                  <dt>Relations between columns</dt>
+                  <dd>{{ score(s.columnPairs) }}</dd>
+                </div>
+                <div>
+                  <dt>Links between tables</dt>
+                  <dd>{{ score(s.links) }}</dd>
+                </div>
+                @if (s.familySizes != null) {
+                  <div>
+                    <dt>Rows per linked parent</dt>
+                    <dd>{{ score(s.familySizes) }}</dd>
+                  </div>
+                }
+              </dl>
+              <p class="muted">
+                Scores run from 0 to 1. 1.000 means the same pattern as the real data.
+              </p>
+            } @else {
+              <p>There is no utility report for this dataset.</p>
+            }
+          </section>
 
-        <section class="card">
-          <h2>Privacy: how safe is it?</h2>
-          @if (privacy(); as p) {
-            @let s = p.metrics.summary;
-            <p>
-              <span class="badge" [class]="p.passed ? 'approved' : 'rejected'">{{
-                p.passed ? '✓ Passed' : '✕ Did not pass'
-              }}</span>
-              The limits are no identifiable copies and an attack score of at most
-              {{ score(s.threshold) }}.
-            </p>
-            <dl class="facts">
-              <div>
-                <dt>Identifiable copies</dt>
-                <dd>{{ s.identifiableCopies | number }}</dd>
-              </div>
-              <div>
-                <dt>Attack score</dt>
-                <dd>{{ score(s.attackAuc) }}</dd>
-              </div>
-              <div>
-                <dt>Share closer to training rows</dt>
-                <dd>{{ score(s.closerToTraining) }}</dd>
-              </div>
-            </dl>
-            <ul>
-              <li>
-                <strong>Identifiable copies</strong> are synthetic rows that repeat a combination
-                found in fewer than 5 source rows, so they could point to someone.
-              </li>
-              <li>
-                <strong>Attack score</strong> is how well an attacker can tell whether a real row
-                was used for training. 0.50 is a coin flip, the limit is
-                {{ s.threshold | number: '1.2-3' }}.
-              </li>
-              <li>
-                <strong>Share closer to training rows</strong> is the part of the synthetic rows
-                that lie nearer to a training row than to a real row held back from training. 0.50
-                is ideal.
-              </li>
-            </ul>
-          } @else {
-            <p>There is no privacy report for this dataset.</p>
-          }
-        </section>
+          <section class="card">
+            <h2>Privacy: how safe is it?</h2>
+            @if (privacy(); as p) {
+              @let s = p.metrics.summary;
+              <p>
+                <span class="badge verdict" [class]="p.passed ? 'approved' : 'rejected'">{{
+                  p.passed ? '✓ Passed' : '✕ Did not pass'
+                }}</span>
+                The limits are no identifiable copies and an attack score of at most
+                {{ score(s.threshold) }}.
+              </p>
+              @if (s.attackAuc !== null) {
+                <app-limit-meter
+                  name="Attack score"
+                  best="low"
+                  [value]="s.attackAuc"
+                  [limit]="s.threshold"
+                  [from]="0.5"
+                  [to]="1"
+                />
+              }
+              <dl class="facts">
+                <div>
+                  <dt>Identifiable copies</dt>
+                  <dd>{{ s.identifiableCopies | number }}</dd>
+                </div>
+                <div>
+                  <dt>Attack score</dt>
+                  <dd>{{ score(s.attackAuc) }}</dd>
+                </div>
+                <div>
+                  <dt>Share closer to training rows</dt>
+                  <dd>{{ score(s.closerToTraining) }}</dd>
+                </div>
+              </dl>
+              <ul>
+                <li>
+                  <strong>Identifiable copies</strong> are synthetic rows that repeat a combination
+                  found in fewer than 5 source rows, so they could point to someone.
+                </li>
+                <li>
+                  <strong>Attack score</strong> is how well an attacker can tell whether a real row
+                  was used for training. 0.50 is a coin flip, the limit is
+                  {{ s.threshold | number: '1.2-3' }}.
+                </li>
+                <li>
+                  <strong>Share closer to training rows</strong> is the part of the synthetic rows
+                  that lie nearer to a training row than to a real row held back from training. 0.50
+                  is ideal.
+                </li>
+              </ul>
+            } @else {
+              <p>There is no privacy report for this dataset.</p>
+            }
+          </section>
+        </div>
 
         @if (utility()) {
           <h2 class="part">Utility in detail</h2>
@@ -286,7 +319,7 @@ import { ShareChart, ShareLegend } from './share-chart';
         }
       }
     } @else {
-      <p class="muted">Loading…</p>
+      <app-loading />
     }
   `,
   styles: `
@@ -296,6 +329,7 @@ import { ShareChart, ShareLegend } from './share-chart';
     }
     h4 {
       margin: 1.5rem 0 0.25rem;
+      font-size: 0.95rem;
     }
     h5 {
       margin: 0 0 0.25rem;
@@ -309,13 +343,16 @@ import { ShareChart, ShareLegend } from './share-chart';
       margin-top: 2rem;
       font-size: 1.35rem;
     }
+    .pair {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+      gap: 0 var(--s5);
+    }
     .badge {
       margin-right: 0.5rem;
-      font-weight: 600;
     }
-    .num {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
+    section > .scroll {
+      margin: 0 calc(-1 * var(--s5)) var(--s4);
     }
     ul {
       padding-left: 1.25rem;
@@ -331,6 +368,11 @@ import { ShareChart, ShareLegend } from './share-chart';
     }
     article {
       min-width: 0;
+    }
+    @media (max-width: 640px) {
+      section > .scroll {
+        margin-inline: calc(-1 * var(--s4));
+      }
     }
     .median {
       margin: 0 0 0.25rem;

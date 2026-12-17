@@ -3,28 +3,28 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Source } from '../sources/sources.api';
+import { Icon } from '../ui/icon';
+import { Loading } from '../ui/loading';
 import { Dataset } from './datasets.api';
 
 @Component({
   selector: 'app-approvals-page',
-  imports: [DatePipe, DecimalPipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, Icon, Loading, RouterLink],
   template: `
-    <h1>Approvals</h1>
-
-    <section class="card">
+    <section class="card flush">
       <h2>Datasets waiting for a Privacy Officer</h2>
       @if (datasets.error()) {
-        <p class="error" role="alert">Could not load datasets.</p>
+        <p class="error in" role="alert">Could not load datasets.</p>
       } @else if (datasets.hasValue()) {
         @if (datasets.value().length) {
           <div class="scroll">
-            <table>
+            <table class="records">
               <thead>
                 <tr>
-                  <th>Dataset</th>
-                  <th>Rows</th>
-                  <th>Requested by</th>
-                  <th>Submitted</th>
+                  <th scope="col">Dataset</th>
+                  <th scope="col" class="num">Rows</th>
+                  <th scope="col">Requested by</th>
+                  <th scope="col">Submitted</th>
                 </tr>
               </thead>
               <tbody>
@@ -33,38 +33,75 @@ import { Dataset } from './datasets.api';
                     <td>
                       <a [routerLink]="['/approvals', d.jobId]">{{ d.name }}</a>
                     </td>
-                    <td>{{ d.checks.rows | number }}</td>
-                    <td>{{ d.createdBy }}</td>
-                    <td>{{ d.submittedAt | date: 'd MMM y, HH:mm' }}</td>
+                    <td data-label="Rows" class="num">{{ d.checks.rows | number }}</td>
+                    <td data-label="Requested by">{{ d.createdBy }}</td>
+                    <td data-label="Submitted">{{ d.submittedAt | date: 'd MMM y, HH:mm' }}</td>
                   </tr>
                 }
               </tbody>
             </table>
           </div>
         } @else {
-          <p class="muted">No datasets are waiting.</p>
+          <div class="empty">
+            <app-icon name="approvals" [size]="26" />
+            <p>No datasets are waiting.</p>
+          </div>
         }
+      } @else {
+        <app-loading class="plain" label="Loading datasets…" />
       }
     </section>
 
-    <section class="card">
+    <section class="card flush">
       <h2>Sources waiting for a Data Owner</h2>
       @if (sources.error()) {
-        <p class="error" role="alert">Could not load sources.</p>
+        <p class="error in" role="alert">Could not load sources.</p>
       } @else if (sources.hasValue()) {
         @if (pending().length) {
-          <ul class="links">
-            @for (s of pending(); track s.id) {
-              <li>
-                <a [routerLink]="['/sources', s.id]">{{ s.name }}</a> from {{ s.createdBy }}
-              </li>
-            }
-          </ul>
+          <div class="scroll">
+            <table class="records">
+              <thead>
+                <tr>
+                  <th scope="col">Source</th>
+                  <th scope="col">Registered by</th>
+                  <th scope="col">Registered</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of pending(); track s.id) {
+                  <tr>
+                    <td>
+                      <a [routerLink]="['/sources', s.id]">{{ s.name }}</a>
+                    </td>
+                    <td data-label="Registered by">{{ s.createdBy }}</td>
+                    <td data-label="Registered">{{ s.createdAt | date: 'd MMM y, HH:mm' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         } @else {
-          <p class="muted">No sources are waiting.</p>
+          <div class="empty">
+            <app-icon name="sources" [size]="26" />
+            <p>No sources are waiting.</p>
+          </div>
         }
+      } @else {
+        <app-loading class="plain" label="Loading sources…" />
       }
     </section>
+  `,
+  styles: `
+    .in {
+      margin: 0 var(--s4) var(--s4);
+    }
+    .plain {
+      margin: 0;
+      border: 0;
+    }
+    .empty {
+      border-top: 1px solid var(--line);
+    }
   `,
 })
 export class ApprovalsPage {

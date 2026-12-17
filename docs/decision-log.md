@@ -33,3 +33,5 @@
 | 29 | 17 Dec 2026 | Each group the engine learns from holds 20 to 80 source rows (a tenth of the table), and each new number comes from a range covering 5 to 10 source rows | 20 rows, and numbers drawn between two neighbouring values | The privacy report showed the old setting leaked: an attack score of 0.62 to 0.65. Quality stayed about the same | Decided |
 | 30 | 17 Dec 2026 | The privacy result is decided by the worst table, not the average | Average of all tables | One leaking table is a leak | Decided |
 | 31 | 17 Dec 2026 | Data that fails a report is kept as a draft that cannot be released | Delete it | People can see why it failed | Decided |
+| 32 | 17 Dec 2026 | 3D is used for the data model only; charts stay flat | 3D throughout | The 3D model shows how tables connect. 3D charts distort numbers | Decided |
+| 33 | 17 Dec 2026 | `three.js` (MIT) for 3D and the Public Sans font (OFL), both packaged with the app | Load them from the internet | The server may have no internet access | Decided |

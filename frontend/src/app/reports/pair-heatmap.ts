@@ -83,7 +83,7 @@ const key = (a: string, b: string) => JSON.stringify([a, b]);
       text-align: center;
     }
     td[class]:hover {
-      outline: 2px solid #101535;
+      outline: 2px solid var(--ink);
     }
     th {
       max-width: 10rem;
@@ -96,7 +96,7 @@ const key = (a: string, b: string) => JSON.stringify([a, b]);
     thead td {
       position: sticky;
       left: 0;
-      background: #fff;
+      background: var(--surface);
       text-align: right;
     }
     thead th {
@@ -112,20 +112,20 @@ const key = (a: string, b: string) => JSON.stringify([a, b]);
       transform: rotate(180deg);
     }
     .s0 {
-      background: #e6f0fc;
+      background: #e6ecff;
     }
     .s1 {
-      background: #b6d5f8;
+      background: #b3c4ff;
     }
     .s2 {
-      background: #6aabf1;
+      background: #7f9bff;
     }
     .s3 {
-      background: #1b64be;
+      background: #1f47f0;
       color: #fff;
     }
     .s4 {
-      background: #0e3d7e;
+      background: #001a80;
       color: #fff;
     }
   `,

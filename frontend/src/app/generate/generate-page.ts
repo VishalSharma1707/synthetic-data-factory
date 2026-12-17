@@ -5,6 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 import { errorMessage, Source, SourceDetail } from '../sources/sources.api';
+import { Icon } from '../ui/icon';
+import { Loading } from '../ui/loading';
 import { isActive, Job, JobsApi, totalRows } from './jobs.api';
 import { pollWhile } from './poll';
 
@@ -12,10 +14,8 @@ const MAX_ROWS = 500_000;
 
 @Component({
   selector: 'app-generate-page',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink],
+  imports: [DatePipe, DecimalPipe, FormsModule, Icon, Loading, RouterLink],
   template: `
-    <h1>Generate</h1>
-
     @if (canRequest) {
       <form class="card" (ngSubmit)="submit()">
         <h2>Generate data</h2>
@@ -32,7 +32,7 @@ const MAX_ROWS = 500_000;
             </select>
           </label>
           @if (chosen(); as source) {
-            <p class="muted">
+            <p class="hint">
               @if (source.kind === 'SAMPLE') {
                 The engine learns patterns from the sample and makes new rows, with personal columns
                 filled with made-up values.
@@ -48,7 +48,7 @@ const MAX_ROWS = 500_000;
             </p>
           }
           @if (tables().length) {
-            <fieldset>
+            <fieldset class="rows">
               <legend>Rows per table</legend>
               @for (table of tables(); track table.name) {
                 <label>
@@ -88,41 +88,61 @@ const MAX_ROWS = 500_000;
       </p>
     } @else if (jobs.hasValue()) {
       @if (jobs.value().length) {
-        <div class="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Source</th>
-                <th>Made from</th>
-                <th>Rows</th>
-                <th>Status</th>
-                <th>Requested by</th>
-                <th>Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (job of jobs.value(); track job.id) {
+        <div class="card flush">
+          <h2>All generated data</h2>
+          <div class="scroll">
+            <table class="records">
+              <thead>
                 <tr>
-                  <td>
-                    <a [routerLink]="['/generate', job.id]">{{ job.sourceName }}</a>
-                  </td>
-                  <td>{{ job.mode === 'MODEL' ? 'Sample' : 'Rules' }}</td>
-                  <td>{{ totalRows(job) | number }}</td>
-                  <td>
-                    <span class="badge" [class]="job.status.toLowerCase()">{{
-                      job.status.toLowerCase()
-                    }}</span>
-                  </td>
-                  <td>{{ job.requestedBy }}</td>
-                  <td>{{ job.requestedAt | date: 'd MMM y, HH:mm' }}</td>
+                  <th scope="col">Source</th>
+                  <th scope="col">Made from</th>
+                  <th scope="col" class="num">Rows</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Requested by</th>
+                  <th scope="col">Date</th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (job of jobs.value(); track job.id) {
+                  <tr>
+                    <td>
+                      <a [routerLink]="['/generate', job.id]">{{ job.sourceName }}</a>
+                    </td>
+                    <td data-label="Made from">{{ job.mode === 'MODEL' ? 'Sample' : 'Rules' }}</td>
+                    <td data-label="Rows" class="num">{{ totalRows(job) | number }}</td>
+                    <td data-label="Status">
+                      <span class="badge" [class]="job.status.toLowerCase()">{{
+                        job.status.toLowerCase()
+                      }}</span>
+                    </td>
+                    <td data-label="Requested by">{{ job.requestedBy }}</td>
+                    <td data-label="Date">{{ job.requestedAt | date: 'd MMM y, HH:mm' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         </div>
       } @else {
-        <p class="muted">Nothing generated yet.</p>
+        <div class="card empty">
+          <app-icon name="generate" [size]="26" />
+          <h2>Nothing generated yet.</h2>
+          <p>Each run appears here with its status, so you can open the data and its checks.</p>
+        </div>
       }
+    } @else {
+      <app-loading label="Loading jobs…" />
+    }
+  `,
+  styles: `
+    .rows {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+      gap: 0 var(--s4);
+      max-width: 60rem;
+    }
+    .rows label {
+      overflow-wrap: anywhere;
     }
   `,
 })

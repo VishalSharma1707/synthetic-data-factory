@@ -4,6 +4,9 @@ import { Component, computed, inject, input, linkedSignal, signal } from '@angul
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
+import { ModelView } from '../model-view/model-view';
+import { Icon } from '../ui/icon';
+import { Loading } from '../ui/loading';
 import { editColumn, linkOf, setLink, setPrimaryKey } from './schema-edit';
 import {
   Column,
@@ -18,9 +21,9 @@ import {
 
 @Component({
   selector: 'app-source-detail',
-  imports: [DatePipe, DecimalPipe, FormsModule, KeyValuePipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, FormsModule, Icon, KeyValuePipe, Loading, ModelView, RouterLink],
   template: `
-    <p><a routerLink="/sources">All sources</a></p>
+    <p class="back"><a routerLink="/sources">All sources</a></p>
     @if (detail.error()) {
       <p class="error" role="alert">Could not load this source.</p>
     } @else if (detail.hasValue() && schema(); as schema) {
@@ -31,7 +34,9 @@ import {
           source.status.toLowerCase()
         }}</span>
       </h1>
-      <p>{{ source.description }}</p>
+      @if (source.description) {
+        <p>{{ source.description }}</p>
+      }
       <p class="muted">
         Registered by {{ source.createdBy }} on {{ source.createdAt | date: 'd MMM y, HH:mm' }}.
         @if (source.decidedBy) {
@@ -47,45 +52,35 @@ import {
         <p class="warning">{{ warning }}</p>
       }
 
-      <section class="card">
-        <h2>Links between tables</h2>
-        @if (schema.relationships.length) {
-          <ul class="links">
-            @for (r of schema.relationships; track r.childTable + '.' + r.childColumn) {
-              <li>
-                {{ r.childTable }}.{{ r.childColumn }} → {{ r.parentTable }}.{{ r.parentColumn }}
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="muted">No links.</p>
-        }
+      <section class="card flush">
+        <h2>Data model</h2>
+        <app-model-view [schema]="schema" />
       </section>
 
       @for (table of schema.tables; track table.name) {
-        <section class="card">
-          <h2>
-            {{ table.name }}
+        <section class="card flush">
+          <div class="card-head">
+            <h2>{{ table.name }}</h2>
             @if (table.rowCount !== null) {
-              <span class="muted">({{ table.rowCount | number }} rows)</span>
+              <span class="muted">{{ table.rowCount | number }} rows</span>
             }
-          </h2>
+          </div>
           <div class="scroll">
             <table>
               <thead>
                 <tr>
-                  <th>Column</th>
-                  <th>Type</th>
-                  <th>Primary key</th>
-                  <th>Links to</th>
-                  <th>Personal</th>
-                  <th>Filled by</th>
+                  <th scope="col">Column</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Primary key</th>
+                  <th scope="col">Links to</th>
+                  <th scope="col">Personal</th>
+                  <th scope="col">Filled by</th>
                 </tr>
               </thead>
               <tbody>
                 @for (c of table.columns; track c.name) {
                   <tr>
-                    <td>{{ c.name }}</td>
+                    <td class="name">{{ c.name }}</td>
                     @if (canEdit()) {
                       <td>
                         <select
@@ -148,9 +143,21 @@ import {
                       </td>
                     } @else {
                       <td>{{ c.dataType.toLowerCase() }}</td>
-                      <td>{{ c.primaryKey ? 'Yes' : '' }}</td>
-                      <td>{{ linkOf(schema, table.name, c.name) }}</td>
-                      <td>{{ c.personal ? 'Yes' : '' }}</td>
+                      <td>
+                        @if (c.primaryKey) {
+                          <span class="mark"><app-icon name="key" [size]="15" />Yes</span>
+                        }
+                      </td>
+                      <td>
+                        @if (linkOf(schema, table.name, c.name); as parent) {
+                          <span class="mark"><app-icon name="link" [size]="15" />{{ parent }}</span>
+                        }
+                      </td>
+                      <td>
+                        @if (c.personal) {
+                          <span class="mark personal"><app-icon name="user" [size]="15" />Yes</span>
+                        }
+                      </td>
                       <td>{{ filledBy(schema, table.name, c) }}</td>
                     }
                   </tr>
@@ -165,13 +172,16 @@ import {
         <p class="error" role="alert">{{ error() }}</p>
       }
       @if (canEdit()) {
-        <div class="actions">
+        <div class="actions save" [class.changed]="changed()">
           <button type="button" class="primary" [disabled]="busy() || !changed()" (click)="save()">
             Save changes
           </button>
           <button type="button" [disabled]="busy() || !changed()" (click)="draft.set(null)">
             Undo changes
           </button>
+          @if (changed()) {
+            <span class="muted" role="status">You have unsaved changes.</span>
+          }
         </div>
       }
       @if (canDecide()) {
@@ -185,12 +195,49 @@ import {
             <button type="button" class="primary" [disabled]="busy()" (click)="decide(true)">
               Approve
             </button>
-            <button type="button" [disabled]="busy()" (click)="decide(false)">Reject</button>
+            <button type="button" class="danger" [disabled]="busy()" (click)="decide(false)">
+              Reject
+            </button>
           </div>
         </section>
       }
     } @else {
-      <p class="muted">Loading…</p>
+      <app-loading />
+    }
+  `,
+  styles: `
+    .name {
+      font-weight: 600;
+    }
+    .mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .mark app-icon {
+      color: var(--blue);
+    }
+    .personal app-icon {
+      color: var(--violet);
+    }
+    .save {
+      align-items: center;
+      margin-bottom: var(--s5);
+    }
+    .save.changed {
+      position: sticky;
+      bottom: var(--s4);
+      z-index: 2;
+      padding: var(--s3) var(--s4);
+      border: 1px solid var(--line);
+      border-radius: var(--r3);
+      background: var(--surface);
+      box-shadow: var(--e2);
+    }
+    @media (max-width: 640px) {
+      .save.changed {
+        bottom: 4.75rem;
+      }
     }
   `,
 })

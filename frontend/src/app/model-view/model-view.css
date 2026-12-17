@@ -1,0 +1,203 @@
+:host {
+  display: block;
+}
+.picture {
+  position: relative;
+  background: radial-gradient(120% 110% at 50% 30%, #1f45bd 0%, #0b2176 48%, var(--navy) 100%);
+}
+:host(.bare) .picture {
+  background: none;
+}
+.stage {
+  height: var(--height);
+  overflow: hidden;
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.stage.ready {
+  opacity: 1;
+}
+.stage:active {
+  cursor: grabbing;
+}
+.stage:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -6px;
+  border-radius: var(--r3);
+}
+.wait {
+  position: absolute;
+  inset: 45% 0 auto;
+  margin: 0 auto;
+  color: #d6dfff;
+  text-align: center;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding: 0 var(--s5) 0.9rem;
+}
+.help {
+  margin: 0;
+  color: #c9d5ff;
+  font-size: var(--small);
+}
+.tools {
+  display: flex;
+  flex: none;
+  gap: 0.35rem;
+}
+.tools button {
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-color: rgb(255 255 255 / 34%);
+  background: #0c2374;
+  color: #fff;
+}
+.tools button:hover:not(:disabled) {
+  border-color: #fff;
+  background: #1c3fb4;
+}
+.tools button:focus-visible,
+:host(.bare) .chips button:focus-visible {
+  outline-color: #fff;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3) var(--s5);
+  padding: var(--s4) var(--s5);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.chips button {
+  min-height: 32px;
+  max-width: 100%;
+  padding: 0.2rem 0.75rem;
+  overflow-wrap: anywhere;
+  border-radius: 99px;
+  font-size: var(--small);
+  box-shadow: none;
+}
+.chips button.lit {
+  border-color: var(--blue);
+  background: var(--blue-wash);
+}
+.chips button[aria-pressed='true'] {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #fff;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  margin: 0;
+  padding: 0;
+  color: var(--ink-2);
+  font-size: var(--small);
+  list-style: none;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.legend span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+.legend .key {
+  background: var(--blue);
+  color: #fff;
+}
+.legend .link {
+  background: #c3d0ff;
+  color: var(--navy);
+}
+.legend .personal {
+  background: var(--violet);
+  color: #fff;
+}
+.legend .flow {
+  position: relative;
+  width: 24px;
+  height: 4px;
+  margin-right: 5px;
+  border-radius: 2px;
+  background: #6f8dff;
+}
+.flow::after {
+  content: '';
+  position: absolute;
+  right: -6px;
+  border: 5px solid transparent;
+  border-right: 0;
+  border-left: 8px solid #6f8dff;
+}
+.none {
+  margin: 0;
+  padding: var(--s4) var(--s5) 0;
+  color: var(--ink-2);
+}
+.text {
+  padding: var(--s4) var(--s5) var(--s5);
+  border-top: 1px solid var(--line);
+}
+.text h3 {
+  margin: 0 0 var(--s2);
+  font-size: 0.9rem;
+}
+.text p {
+  margin: 0;
+  color: var(--ink-2);
+}
+.text .links {
+  columns: 24rem;
+  font: var(--small) / 1.5 var(--mono);
+}
+:host(.bare) .text {
+  border: 0;
+}
+:host(.bare) .legend,
+:host(.bare) .none,
+:host(.bare) .text,
+:host(.bare) .text p {
+  color: #d6dfff;
+}
+:host(.bare) .chips button {
+  border-color: rgb(255 255 255 / 45%);
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
+}
+:host(.bare) .chips button.lit {
+  border-color: #fff;
+  background: rgb(255 255 255 / 20%);
+}
+:host(.bare) .chips button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--navy);
+}
+@media (max-width: 640px) {
+  .stage {
+    height: max(var(--height), 520px);
+  }
+  .bar,
+  .foot,
+  .text,
+  .none {
+    padding-inline: var(--s4);
+  }
+}

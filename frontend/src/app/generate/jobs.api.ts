@@ -31,6 +31,9 @@ export interface Preview {
   rows: string[][];
 }
 
+/** The server lists at most this many jobs, newest first. */
+export const MAX_JOBS = 100;
+
 export const isActive = (job: Job) => job.status === 'QUEUED' || job.status === 'RUNNING';
 
 export const totalRows = (job: Job) =>

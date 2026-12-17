@@ -117,7 +117,7 @@ export class ShareLegend {
       height: 24px;
     }
     .row:hover {
-      background: #f1f3fa;
+      background: var(--surface-2);
     }
     .label {
       overflow: hidden;
@@ -144,7 +144,7 @@ export class ShareLegend {
       padding-left: 4px;
       font-size: 0.7rem;
       line-height: 10px;
-      color: #5b6180;
+      color: var(--ink-2);
     }
     .real {
       background: var(--real);
@@ -156,7 +156,7 @@ export class ShareLegend {
       display: flex;
       justify-content: space-between;
       margin-left: 7.5rem;
-      color: #5b6180;
+      color: var(--ink-2);
       font-variant-numeric: tabular-nums;
     }
     .tip {
@@ -168,10 +168,10 @@ export class ShareLegend {
       max-width: 100%;
       box-sizing: border-box;
       padding: 0.5rem 0.75rem;
-      border: 1px solid #dcdfec;
+      border: 1px solid var(--line);
       border-radius: 6px;
-      background: #fff;
-      box-shadow: 0 4px 12px rgb(16 21 53 / 15%);
+      background: var(--surface);
+      box-shadow: var(--e2);
       overflow-wrap: anywhere;
       pointer-events: none;
     }

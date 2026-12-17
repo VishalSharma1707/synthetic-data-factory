@@ -2,15 +2,17 @@ import { DatePipe, DecimalPipe, KeyValuePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Icon } from '../ui/icon';
+import { Loading } from '../ui/loading';
 import { isActive, Job, Preview } from './jobs.api';
 import { ReleasePanel } from '../release/release-panel';
 import { pollWhile } from './poll';
 
 @Component({
   selector: 'app-job-page',
-  imports: [DatePipe, DecimalPipe, KeyValuePipe, ReleasePanel, RouterLink],
+  imports: [DatePipe, DecimalPipe, Icon, KeyValuePipe, Loading, ReleasePanel, RouterLink],
   template: `
-    <p>
+    <p class="back">
       <a [routerLink]="'/' + (section() ?? 'generate')">{{ back() }}</a>
     </p>
     @if (job.error()) {
@@ -37,8 +39,8 @@ import { pollWhile } from './poll';
       }
       @if (j.checks; as checks) {
         <section class="card">
-          <h2>Checks passed</h2>
-          <p>Every row was checked again after it was generated.</p>
+          <h2 class="passed"><app-icon name="tick" [size]="18" />Checks passed</h2>
+          <p class="muted">Every row was checked again after it was generated.</p>
           <dl class="facts">
             <div>
               <dt>Rows</dt>
@@ -52,10 +54,12 @@ import { pollWhile } from './poll';
               <dt>Links without orphans</dt>
               <dd>{{ checks.links }} of {{ checks.links }}</dd>
             </div>
-            <div>
-              <dt>Rules met</dt>
-              <dd>{{ checks.rules }} of {{ checks.rules }}</dd>
-            </div>
+            @if (checks.rules) {
+              <div>
+                <dt>Rules met</dt>
+                <dd>{{ checks.rules }} of {{ checks.rules }}</dd>
+              </div>
+            }
           </dl>
         </section>
       } @else {
@@ -75,19 +79,19 @@ import { pollWhile } from './poll';
 
       @if (preview.hasValue()) {
         @for (table of preview.value(); track table.table) {
-          <section class="card">
-            <h2>
-              {{ table.table }}
+          <section class="card flush">
+            <div class="card-head">
+              <h2>{{ table.table }}</h2>
               <span class="muted"
-                >(first {{ table.rows.length }} of {{ j.rowCounts[table.table] | number }})</span
+                >First {{ table.rows.length }} of {{ j.rowCounts[table.table] | number }} rows</span
               >
-            </h2>
+            </div>
             <div class="scroll">
               <table>
                 <thead>
                   <tr>
                     @for (column of table.columns; track $index) {
-                      <th>{{ column }}</th>
+                      <th scope="col">{{ column }}</th>
                     }
                   </tr>
                 </thead>
@@ -106,9 +110,25 @@ import { pollWhile } from './poll';
         }
       } @else if (preview.error()) {
         <p class="error" role="alert">Could not load the preview.</p>
+      } @else if (preview.isLoading()) {
+        <app-loading label="Loading the preview…" />
       }
     } @else {
-      <p class="muted">Loading…</p>
+      <app-loading />
+    }
+  `,
+  styles: `
+    .passed {
+      display: flex;
+      align-items: center;
+      gap: var(--s2);
+      margin-bottom: var(--s1);
+    }
+    .passed app-icon {
+      padding: 4px;
+      border-radius: 50%;
+      background: var(--good-wash);
+      color: var(--good);
     }
   `,
 })

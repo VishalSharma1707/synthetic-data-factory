@@ -4,109 +4,64 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
+import { Icon } from '../ui/icon';
+import { Loading } from '../ui/loading';
+import { EXAMPLE } from './example';
+import { FileDrop } from './file-drop';
 import { errorMessage, Source, SourcesApi } from './sources.api';
-
-const EXAMPLE = JSON.stringify(
-  {
-    tables: [
-      {
-        name: 'household',
-        columns: [
-          { name: 'household_id', dataType: 'INTEGER', primaryKey: true },
-          { name: 'state', dataType: 'TEXT', provider: 'IN_STATE' },
-          { name: 'district', dataType: 'TEXT', provider: 'IN_DISTRICT' },
-          { name: 'pin_code', dataType: 'TEXT', provider: 'IN_PINCODE' },
-          { name: 'members', dataType: 'INTEGER', rules: { min: 1, max: 12 } },
-        ],
-      },
-      {
-        name: 'beneficiary',
-        columns: [
-          { name: 'beneficiary_id', dataType: 'INTEGER', primaryKey: true },
-          { name: 'household_id', dataType: 'INTEGER' },
-          { name: 'full_name', dataType: 'TEXT', personal: true, provider: 'IN_NAME' },
-          { name: 'gender', dataType: 'CATEGORY', rules: { values: ['F', 'M', 'O'] } },
-          {
-            name: 'date_of_birth',
-            dataType: 'DATE',
-            rules: { min: '1945-01-01', max: '2008-12-31' },
-          },
-        ],
-      },
-      {
-        name: 'payment',
-        columns: [
-          { name: 'payment_id', dataType: 'INTEGER', primaryKey: true },
-          { name: 'beneficiary_id', dataType: 'INTEGER' },
-          { name: 'amount', dataType: 'DECIMAL', rules: { min: 500, max: 5000 } },
-          { name: 'paid_on', dataType: 'DATE', rules: { min: '2026-01-01', max: '2026-12-31' } },
-        ],
-      },
-    ],
-    relationships: [
-      {
-        childTable: 'beneficiary',
-        childColumn: 'household_id',
-        parentTable: 'household',
-        parentColumn: 'household_id',
-      },
-      {
-        childTable: 'payment',
-        childColumn: 'beneficiary_id',
-        parentTable: 'beneficiary',
-        parentColumn: 'beneficiary_id',
-      },
-    ],
-  },
-  null,
-  2,
-);
 
 @Component({
   selector: 'app-sources-page',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FileDrop, FormsModule, Icon, Loading, RouterLink],
   template: `
-    <h1>Sources</h1>
-
     @if (canRegister) {
       <form class="card" (ngSubmit)="register()">
         <h2>Register a source</h2>
-        <fieldset>
+        <fieldset class="kinds">
           <legend>What do you have?</legend>
-          <label class="inline">
-            <input type="radio" name="kind" value="SAMPLE" [(ngModel)]="kind" /> Sample data (CSV
-            files)
+          <label>
+            <input type="radio" name="kind" value="SAMPLE" [(ngModel)]="kind" />
+            <span>
+              <strong>Sample data (CSV files)</strong>
+              The engine learns the patterns from your rows.
+            </span>
           </label>
-          <label class="inline">
-            <input type="radio" name="kind" value="SCHEMA_ONLY" [(ngModel)]="kind" /> A schema with
-            rules, no data
+          <label>
+            <input type="radio" name="kind" value="SCHEMA_ONLY" [(ngModel)]="kind" />
+            <span>
+              <strong>A schema with rules, no data</strong>
+              You describe the tables, and rows are made from the rules.
+            </span>
           </label>
         </fieldset>
-        <label>Name <input name="name" required maxlength="100" [(ngModel)]="name" /></label>
-        <label>
-          Description (optional)
-          <input name="description" maxlength="1000" [(ngModel)]="description" />
-        </label>
-        @if (kind() === 'SAMPLE') {
-          <label>
-            CSV files, one per table
-            <input type="file" multiple accept=".csv" (change)="choose($event)" />
-          </label>
-          <p class="muted">
-            Use public or synthetic data only, never client data. The file name becomes the table
-            name.
-          </p>
-        } @else {
-          <label>
-            Schema (JSON)
-            <textarea
-              name="schema"
-              rows="14"
-              spellcheck="false"
-              [(ngModel)]="schemaText"
-            ></textarea>
-          </label>
-        }
+        <div class="two">
+          <div>
+            <label>Name <input name="name" required maxlength="100" [(ngModel)]="name" /></label>
+            <label>
+              Description (optional)
+              <input name="description" maxlength="1000" [(ngModel)]="description" />
+            </label>
+          </div>
+          <div>
+            @if (kind() === 'SAMPLE') {
+              <app-file-drop [(files)]="files" />
+              <p class="hint">
+                Use public or synthetic data only, never client data. The file name becomes the
+                table name.
+              </p>
+            } @else {
+              <label>
+                Schema (JSON)
+                <textarea
+                  name="schema"
+                  rows="14"
+                  spellcheck="false"
+                  [(ngModel)]="schemaText"
+                ></textarea>
+              </label>
+            }
+          </div>
+        </div>
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
@@ -121,42 +76,89 @@ const EXAMPLE = JSON.stringify(
         Could not load sources. <button type="button" (click)="sources.reload()">Try again</button>
       </p>
     } @else if (sources.isLoading()) {
-      <p class="muted">Loading sources…</p>
+      <app-loading label="Loading sources…" />
     } @else if (sources.hasValue()) {
       @if (sources.value().length) {
-        <div class="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Type</th>
-                <th>Status</th>
-                <th>Registered by</th>
-                <th>Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (source of sources.value(); track source.id) {
+        <div class="card flush">
+          <h2>All sources</h2>
+          <div class="scroll">
+            <table class="records">
+              <thead>
                 <tr>
-                  <td>
-                    <a [routerLink]="['/sources', source.id]">{{ source.name }}</a>
-                  </td>
-                  <td>{{ source.kind === 'SAMPLE' ? 'Sample data' : 'Schema only' }}</td>
-                  <td>
-                    <span class="badge" [class]="source.status.toLowerCase()">{{
-                      source.status.toLowerCase()
-                    }}</span>
-                  </td>
-                  <td>{{ source.createdBy }}</td>
-                  <td>{{ source.createdAt | date: 'd MMM y, HH:mm' }}</td>
+                  <th scope="col">Name</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Registered by</th>
+                  <th scope="col">Date</th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (source of sources.value(); track source.id) {
+                  <tr>
+                    <td>
+                      <a [routerLink]="['/sources', source.id]">{{ source.name }}</a>
+                    </td>
+                    <td data-label="Type">
+                      {{ source.kind === 'SAMPLE' ? 'Sample data' : 'Schema only' }}
+                    </td>
+                    <td data-label="Status">
+                      <span class="badge" [class]="source.status.toLowerCase()">{{
+                        source.status.toLowerCase()
+                      }}</span>
+                    </td>
+                    <td data-label="Registered by">{{ source.createdBy }}</td>
+                    <td data-label="Date">{{ source.createdAt | date: 'd MMM y, HH:mm' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         </div>
       } @else {
-        <p class="muted">No sources registered yet.</p>
+        <div class="card empty">
+          <app-icon name="sources" [size]="26" />
+          <h2>No sources registered yet.</h2>
+          <p>
+            A source describes your tables and the links between them. Everything else starts here.
+          </p>
+        </div>
       }
+    }
+  `,
+  styles: `
+    .kinds {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+      gap: 0 var(--s4);
+    }
+    .kinds label {
+      display: flex;
+      gap: var(--s3);
+      margin-bottom: var(--s2);
+      padding: var(--s3) var(--s4);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--r2);
+      color: var(--ink-2);
+      font-weight: 400;
+      cursor: pointer;
+    }
+    .kinds label:hover {
+      border-color: var(--blue);
+    }
+    .kinds label:has(:checked) {
+      border-color: var(--blue);
+      background: var(--blue-wash);
+      box-shadow: inset 0 0 0 1px var(--blue);
+    }
+    .kinds strong {
+      display: block;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .two {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+      gap: 0 var(--s5);
     }
   `,
 })
@@ -169,20 +171,16 @@ export class SourcesPage {
   protected readonly kind = signal<Source['kind']>('SAMPLE');
   protected readonly name = signal('');
   protected readonly description = signal('');
-  protected readonly schemaText = signal(EXAMPLE);
+  protected readonly schemaText = signal(JSON.stringify(EXAMPLE, null, 2));
   protected readonly error = signal('');
   protected readonly busy = signal(false);
-  private files: File[] = [];
-
-  protected choose(event: Event): void {
-    this.files = Array.from((event.target as HTMLInputElement).files ?? []);
-  }
+  protected readonly files = signal<File[]>([]);
 
   protected async register(): Promise<void> {
     this.error.set('');
     if (!this.name().trim()) return this.error.set('Enter a name for this source.');
     const sample = this.kind() === 'SAMPLE';
-    if (sample && !this.files.length) return this.error.set('Choose at least one CSV file.');
+    if (sample && !this.files().length) return this.error.set('Choose at least one CSV file.');
 
     let schema: unknown;
     if (!sample) {
@@ -195,7 +193,7 @@ export class SourcesPage {
     this.busy.set(true);
     try {
       const { source } = sample
-        ? await this.api.registerSample(this.name(), this.description(), this.files)
+        ? await this.api.registerSample(this.name(), this.description(), this.files())
         : await this.api.registerSchema(this.name(), this.description(), schema);
       await this.router.navigate(['/sources', source.id]);
     } catch (e) {

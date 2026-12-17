@@ -26,6 +26,8 @@ describe('App', () => {
     request.flush({ username: 'privacy', roles: ['PRIVACY_OFFICER'] });
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.textContent).toContain('privacy (PRIVACY_OFFICER)');
+    const who = fixture.nativeElement.querySelector('.who') as HTMLElement;
+    expect(who.querySelector('strong')!.textContent).toBe('privacy');
+    expect(who.textContent).toContain('Privacy Officer');
   });
 });

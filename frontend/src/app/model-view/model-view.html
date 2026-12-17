@@ -1,0 +1,81 @@
+@let all = schema();
+<div [hidden]="state() === 'failed'">
+  <div class="picture" [style.--height.px]="height()">
+    <div
+      #stage
+      class="stage"
+      role="group"
+      tabindex="0"
+      [class.ready]="state() === 'ready'"
+      [attr.aria-label]="label()"
+      (keydown)="press($event)"
+    ></div>
+    @if (state() === 'loading') {
+      <p class="wait" role="status">Loading the 3D view…</p>
+    }
+    <div class="bar">
+      <p class="help">Drag to turn. Choose a table to move closer. Ctrl and wheel to zoom.</p>
+      <div class="tools">
+        <button type="button" aria-label="Zoom in" title="Zoom in" (click)="zoom(0.8)">
+          <app-icon name="plus" [size]="18" />
+        </button>
+        <button type="button" aria-label="Zoom out" title="Zoom out" (click)="zoom(1.25)">
+          <app-icon name="minus" [size]="18" />
+        </button>
+        <button
+          type="button"
+          aria-label="Show everything"
+          title="Show everything"
+          (click)="pick(null)"
+        >
+          <app-icon name="reset" [size]="18" />
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="foot">
+    <div class="chips" role="group" aria-label="Move closer to a table">
+      @for (table of all.tables; track table.name) {
+        <button
+          type="button"
+          [class.lit]="hovered() === $index"
+          [attr.aria-pressed]="selected() === $index"
+          (mouseenter)="point($index)"
+          (mouseleave)="point(null)"
+          (focus)="point($index)"
+          (blur)="point(null)"
+          (click)="pick(selected() === $index ? null : $index)"
+        >
+          {{ table.name }}
+        </button>
+      }
+    </div>
+    <ul class="legend" aria-label="Marks in the 3D view">
+      <li>
+        <span class="key"><app-icon name="key" [size]="13" /></span>Primary key
+      </li>
+      <li>
+        <span class="link"><app-icon name="link" [size]="13" /></span>Linked column
+      </li>
+      <li>
+        <span class="personal"><app-icon name="user" [size]="13" /></span>Personal column
+      </li>
+      <li><span class="flow"></span>From parent to child</li>
+    </ul>
+  </div>
+</div>
+@if (state() === 'failed') {
+  <p class="none">The 3D view is not available in this browser, so the links are listed here.</p>
+}
+<div class="text" [class.sr-only]="bare() && state() !== 'failed'">
+  <h3>Links between tables</h3>
+  @if (all.relationships.length) {
+    <ul class="links">
+      @for (r of all.relationships; track r.childTable + '.' + r.childColumn) {
+        <li>{{ r.childTable }}.{{ r.childColumn }} → {{ r.parentTable }}.{{ r.parentColumn }}</li>
+      }
+    </ul>
+  } @else {
+    <p>No links.</p>
+  }
+</div>
