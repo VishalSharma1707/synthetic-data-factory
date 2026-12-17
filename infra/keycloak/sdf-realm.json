@@ -1,0 +1,119 @@
+{
+  "realm": "sdf",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "DATA_REQUESTER",
+        "description": "Registers sources, requests and downloads datasets"
+      },
+      {
+        "name": "DATA_OWNER",
+        "description": "Approves use of a source"
+      },
+      {
+        "name": "PRIVACY_OFFICER",
+        "description": "Approves or rejects dataset release"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "sdf-web",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "${PUBLIC_URL}/*"
+      ],
+      "webOrigins": [
+        "${PUBLIC_URL}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${PUBLIC_URL}/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "sdf-api",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "requester",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "requester@example.com",
+      "firstName": "Demo",
+      "lastName": "Requester",
+      "realmRoles": [
+        "DATA_REQUESTER"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "owner",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "owner@example.com",
+      "firstName": "Demo",
+      "lastName": "Owner",
+      "realmRoles": [
+        "DATA_OWNER"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "privacy",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "privacy@example.com",
+      "firstName": "Demo",
+      "lastName": "Officer",
+      "realmRoles": [
+        "PRIVACY_OFFICER"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

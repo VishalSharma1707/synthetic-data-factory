@@ -1,0 +1,12 @@
+.env
+node_modules/
+target/
+dist/
+.angular/
+.venv/
+__pycache__/
+.pytest_cache/
+*.log
+.idea/
+# Source samples and generated datasets never go into git
+/data/

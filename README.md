@@ -1,0 +1,26 @@
+# Privacy-Preserving Synthetic Data Factory (UC44)
+
+| Folder | What it is |
+|---|---|
+| `backend/` | Java 25, Spring Boot 4: API, permissions, approvals, audit |
+| `ai-service/` | Python 3.13, FastAPI: generation and evaluation only |
+| `frontend/` | Angular, TypeScript |
+| `infra/` | Keycloak realm and database initialisation |
+| `docs/` | Decision log and updates for the documentation pack |
+
+## Run everything
+Needs Docker with Compose.
+1. Copy `.env.example` to `.env` and replace every `change-me`.
+2. Run `docker compose up --build`.
+3. Open http://localhost:8080 and sign in as `requester`, `owner` or `privacy` with the `DEMO_USER_PASSWORD` you set.
+
+Health check: http://localhost:8080/health
+
+## Run tests
+- Backend: `./mvnw test` in `backend/`
+- AI service: `pip install -r requirements-dev.txt`, then `pytest` in `ai-service/`
+- Frontend: `npm ci`, then `npm test` in `frontend/`
+
+If the backend stops on Windows with "Unable to establish loopback connection", add `-Djdk.net.unixdomain.tmpdir=C:/Users/<you>` to the `java` command.
+
+On a server, the site and Keycloak must both use HTTPS: browsers block the sign-in library on plain HTTP except on localhost.
