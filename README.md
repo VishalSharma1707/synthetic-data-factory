@@ -8,7 +8,14 @@
 | `infra/` | Keycloak realm and database initialisation |
 | `docs/` | Decision log and updates for the documentation pack |
 
-## Run everything
+## Run on one PC without Docker (practice only)
+1. `node dev/run.mjs`
+2. Open http://localhost:8080 and choose `requester`, `owner` or `privacy`. There is no password: sign-in is a stand-in.
+3. Press Ctrl+C in the window to stop.
+
+Try it with the made-up files in `dev/sample-data/`. Practice data is kept in `data/dev/`; delete that folder to start again. First time only: build the backend and frontend (see Run tests), then run `npm install` in `dev/`.
+
+## Run everything with Docker
 Needs Docker with Compose.
 1. Copy `.env.example` to `.env` and replace every `change-me`.
 2. Run `docker compose up --build`.
