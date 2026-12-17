@@ -55,6 +55,9 @@ services:
       OIDC_JWKS_URL: http://keycloak:8080/realms/sdf/protocol/openid-connect/certs
       AI_SERVICE_URL: http://ai-service:8000
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
+      SDF_STORAGE_DIR: /data
+    volumes:
+      - files:/data
     depends_on:
       postgres: { condition: service_healthy }
     restart: unless-stopped
@@ -69,3 +72,4 @@ services:
 
 volumes:
   pgdata:
+  files:

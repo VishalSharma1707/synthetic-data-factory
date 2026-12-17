@@ -9,6 +9,9 @@ CREATE TABLE source (
     created_at    timestamptz NOT NULL DEFAULT now(),
     decided_by    text,
     decided_at    timestamptz,
+    decision_note text,
+    -- Shown to the approver, e.g. orphan rows or personal columns left unmarked
+    warnings      jsonb NOT NULL DEFAULT '[]',
     CHECK ((status = 'PENDING') = (decided_by IS NULL)),
     CHECK (decided_by <> created_by)
 );

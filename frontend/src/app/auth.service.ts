@@ -30,6 +30,15 @@ export class AuthService {
     return this.keycloak.token ?? '';
   }
 
+  get username(): string {
+    return this.keycloak.tokenParsed?.['preferred_username'] ?? '';
+  }
+
+  /** For showing the right buttons only. The server makes the real decision. */
+  has(role: Role): boolean {
+    return (this.keycloak.tokenParsed?.['roles'] ?? []).includes(role);
+  }
+
   logout(): Promise<void> {
     return this.keycloak.logout({ redirectUri: window.location.origin + '/' });
   }

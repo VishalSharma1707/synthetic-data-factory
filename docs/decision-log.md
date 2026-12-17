@@ -13,3 +13,7 @@
 | 9 | 17 Dec 2026 | Demo schema `household -> beneficiary -> payment`, derived from Adult census | Other public data | Public data; must be described as a constructed stand-in | Proposed |
 | 10 | 17 Dec 2026 | Membership inference passes at AUC 0.60 or lower | Wait for an official number | 0.50 is random guessing; the brief gives no number | Proposed |
 | 11 | - | Generation library | SDV, Synthcity, ydata-synthetic | Waiting for the SDV licence answer | Open |
+| 12 | 17 Dec 2026 | A link needs a matching column name and every value present in the parent | Match on values only | Values alone would link unrelated columns that both hold small numbers | Decided |
+| 13 | 17 Dec 2026 | Keys and links a user claims are re-checked against the full uploaded files | Trust the user's edit | 100% referential integrity needs a correct starting point | Decided |
+| 14 | 17 Dec 2026 | Single-column primary keys only | Composite keys | Covers the demo schema; composite keys add a lot of work | Decided |
+| 15 | 17 Dec 2026 | The Data Owner may approve a source with warnings, which stay visible | Block approval | The owner is accountable and may know the column is safe | Proposed |

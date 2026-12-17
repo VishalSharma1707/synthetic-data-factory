@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 import { Placeholder } from './pages/placeholder';
+import { SourceDetailPage } from './sources/source-detail';
+import { SourcesPage } from './sources/sources-page';
 
 const screen = (path: string, heading: string, summary: string) => ({
   path,
@@ -10,7 +12,8 @@ const screen = (path: string, heading: string, summary: string) => ({
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'sources' },
-  screen('sources', 'Sources', 'Register a schema or an approved sample, and review its keys.'),
+  { path: 'sources', title: 'Sources', component: SourcesPage },
+  { path: 'sources/:id', title: 'Source', component: SourceDetailPage },
   screen('generate', 'Generate', 'Create synthetic tables from a model or from rules.'),
   screen('reports', 'Reports', 'Review utility and privacy results for a dataset.'),
   screen('approvals', 'Approvals', 'Approve or reject a dataset for release.'),

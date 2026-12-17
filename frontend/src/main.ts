@@ -1,5 +1,10 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { appConfig } from './app/app.config';
 import { App } from './app/app';
+import { appConfig } from './app/app.config';
 
-bootstrapApplication(App, appConfig).catch((err) => console.error(err));
+bootstrapApplication(App, appConfig).catch((error) => {
+  console.error(error);
+  // Angular never started, so without this the user would see an empty page.
+  document.body.innerHTML = `<main><h1>Could not sign you in</h1>
+    <p>The sign-in service did not respond. Reload the page to try again.</p></main>`;
+});

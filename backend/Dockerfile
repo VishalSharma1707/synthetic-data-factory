@@ -8,7 +8,7 @@ RUN sh mvnw -B -q package -DskipTests
 
 FROM eclipse-temurin:25-jre
 WORKDIR /srv
-RUN useradd --system sdf
+RUN useradd --system sdf && mkdir /data && chown sdf /data
 COPY --from=build /src/target/*.jar app.jar
 USER sdf
 EXPOSE 8090

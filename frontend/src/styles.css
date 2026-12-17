@@ -53,3 +53,138 @@ main {
 .muted {
   color: #5b6180;
 }
+h1 {
+  margin: 0 0 1rem;
+}
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+}
+main button {
+  border-color: #2a3a86;
+  color: #2a3a86;
+  background: #fff;
+}
+main button.primary {
+  background: #2a3a86;
+  color: #fff;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid #f5a623;
+  outline-offset: 2px;
+}
+.card {
+  background: #fff;
+  border: 1px solid #dcdfec;
+  border-radius: 10px;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+label {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+}
+label.inline {
+  display: inline-block;
+  margin-right: 1.5rem;
+  font-weight: 400;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0 0 0.75rem;
+}
+legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 0.35rem;
+}
+input:not([type='radio'], [type='checkbox']),
+textarea,
+select {
+  font: inherit;
+  font-weight: 400;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #9aa1c0;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  box-sizing: border-box;
+}
+label > input:not([type='radio'], [type='checkbox']),
+textarea {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  margin-top: 0.25rem;
+}
+textarea {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9rem;
+  max-width: none;
+}
+.scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #e3e6f1;
+  white-space: nowrap;
+}
+th {
+  font-size: 0.85rem;
+  color: #5b6180;
+}
+.error {
+  color: #a4121f;
+  background: #fdecee;
+  padding: 0.6rem 0.8rem;
+  border-radius: 6px;
+}
+.warning {
+  color: #6b4600;
+  background: #fff4da;
+  padding: 0.6rem 0.8rem;
+  border-radius: 6px;
+}
+.badge {
+  padding: 0.15rem 0.6rem;
+  border-radius: 99px;
+  font-size: 0.85rem;
+  background: #fff4da;
+  color: #6b4600;
+}
+.badge.approved {
+  background: #e0f5e7;
+  color: #125a2c;
+}
+.badge.rejected {
+  background: #fdecee;
+  color: #a4121f;
+}
+.links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.links li {
+  padding: 0.25rem 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
